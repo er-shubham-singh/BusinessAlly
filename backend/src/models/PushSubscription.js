@@ -6,7 +6,7 @@ const pushSubscriptionSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
     audience: {
       type: String,
-      enum: ["guest", "business", "consultant", "client", "admin"],
+      enum: ["guest", "business", "investor", "consultant", "client", "admin"],
       default: "guest",
       index: true,
     },

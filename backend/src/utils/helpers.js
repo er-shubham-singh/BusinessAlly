@@ -39,6 +39,13 @@ export function getCreditCostForTarget(targetType, profile = {}) {
     return { credits: 2, tier: "Entry Tier" };
   }
 
+  if (targetType === "investor") {
+    if (profile.isVerified || /vc|pe|fund|family office|sovereign/i.test(String(profile.type || ""))) {
+      return { credits: 5, tier: "Mid Tier" };
+    }
+    return { credits: 2, tier: "Entry Tier" };
+  }
+
   // businesses, clients, users
   return { credits: 2, tier: "Entry Tier" };
 }

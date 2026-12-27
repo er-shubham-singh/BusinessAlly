@@ -15,7 +15,11 @@ router.get(
   "/",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const items = await Notification.find({ userId: req.user._id })
+    const query = { userId: req.user._id };
+    if (req.query.filter === "bids") {
+      query.type = { $in: ["bid", "outbid", "bid_competing", "bid_status"] };
+    }
+    const items = await Notification.find(query)
       .sort({ createdAt: -1 })
       .limit(40)
       .lean();
@@ -77,11 +81,12 @@ router.get(
   requireAuth,
   requireAdmin,
   asyncHandler(async (req, res) => {
-    const [totalDevices, guestDevices, businessDevices, consultantDevices, clientDevices, mobileDevices, emailAccountsCount] =
+    const [totalDevices, guestDevices, businessDevices, investorDevices, consultantDevices, clientDevices, mobileDevices, emailAccountsCount] =
       await Promise.all([
         PushSubscription.countDocuments(),
         PushSubscription.countDocuments({ audience: "guest" }),
         PushSubscription.countDocuments({ audience: "business" }),
+        PushSubscription.countDocuments({ audience: "investor" }),
         PushSubscription.countDocuments({ audience: "consultant" }),
         PushSubscription.countDocuments({ audience: "client" }),
         PushSubscription.countDocuments({ platform: { $in: ["android", "ios"] } }),
@@ -99,6 +104,7 @@ router.get(
         totalDevices,
         guestDevices,
         businessDevices,
+        investorDevices,
         consultantDevices,
         clientDevices,
         mobileDevices,

@@ -58,3 +58,6 @@ desktop.ini
 # Amplify Gen 3 build output
 .amplify/
 **/.amplify/
+
+
+/investorBuddy/

@@ -11,6 +11,7 @@ import { asyncHandler, AppError } from "../middleware/errorHandler.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
 import { slugify } from "../utils/helpers.js";
 import { invalidateCountsCache } from "../utils/countsCache.js";
+import { verifyFirebaseIdToken } from "../utils/verifyFirebaseToken.js";
 
 const router = express.Router();
 
@@ -130,13 +131,26 @@ router.post(
 router.post(
   "/login",
   asyncHandler(async (req, res) => {
-    const { email, password } = req.body || {};
-    if (!email || !password) {
-      throw new AppError(400, "MISSING_FIELDS", "Email and password are required.");
+    const { email, identifier, password } = req.body || {};
+    const rawId = String(identifier || email || "").trim();
+    if (!rawId || !password) {
+      throw new AppError(400, "MISSING_FIELDS", "Email/mobile and password are required.");
     }
-    const user = await User.findOne({ email: String(email).trim().toLowerCase() });
+    let user = null;
+    if (rawId.includes("@")) {
+      user = await User.findOne({ email: rawId.toLowerCase() });
+    } else {
+      const digits = rawId.replace(/\D/g, "");
+      const phoneQuery = [{ phone: rawId }, { whatsappNumber: rawId }];
+      if (digits.length >= 7) {
+        const tail = digits.slice(-10);
+        const rx = new RegExp(`${tail}$`);
+        phoneQuery.push({ phone: rx }, { whatsappNumber: rx });
+      }
+      user = await User.findOne({ $or: phoneQuery });
+    }
     if (!user || !(await user.comparePassword(password))) {
-      throw new AppError(401, "INVALID_CREDENTIALS", "Incorrect email or password.");
+      throw new AppError(401, "INVALID_CREDENTIALS", "Incorrect email/mobile or password.");
     }
     if (!user.isActive) {
       throw new AppError(403, "ACCOUNT_DISABLED", "This account has been deactivated. Please contact support.");
@@ -150,44 +164,103 @@ router.post(
   })
 );
 
-// New Firebase login endpoint enforces work email ONLY for new business accounts
-router.post(
-  "/firebase-login",
-  asyncHandler(async (req, res) => {
-    const { email, name, role = "client", avatarUrl = "" } = req.body || {};
-    if (!email) throw new AppError(400, "MISSING_EMAIL", "Email is required.");
-    const normalizedEmail = String(email).trim().toLowerCase();
-    let user = await User.findOne({ email: normalizedEmail });
+// Cryptographically verified Firebase Google Sign-In handler (works on /firebase-login and /firebase)
+const handleFirebaseAuth = asyncHandler(async (req, res) => {
+  const { idToken, role: requestedRole, accountType } = req.body || {};
+  const projectId = String(process.env.FIREBASE_PROJECT_ID || "").trim();
 
-    if (!user) {
-      if (!PUBLIC_REGISTER_ROLES.includes(role)) {
-        throw new AppError(400, "INVALID_ROLE", "Invalid account type.");
+  let decoded;
+  try {
+    decoded = await verifyFirebaseIdToken(idToken, projectId);
+  } catch (err) {
+    throw new AppError(err.statusCode || 401, "FIREBASE_AUTH_FAILED", err.message || "Invalid Firebase token.");
+  }
+
+  const firebaseUid = String(decoded.sub || "").trim();
+  const normalizedEmail = String(decoded.email || "").trim().toLowerCase();
+  if (!normalizedEmail) {
+    throw new AppError(400, "MISSING_EMAIL", "Your Google account did not share an email address.");
+  }
+  const displayName = String(decoded.name || normalizedEmail.split("@")[0]).trim();
+  const avatarUrl = String(decoded.picture || "").trim();
+  const emailVerified = Boolean(decoded.email_verified);
+
+  let user = await User.findOne({ $or: [{ firebaseUid }, { email: normalizedEmail }] });
+
+  if (!user) {
+    const desiredRole = String(requestedRole || accountType || "client").trim().toLowerCase();
+    const role = PUBLIC_REGISTER_ROLES.includes(desiredRole) ? desiredRole : "client";
+
+    // Strict work-email enforcement ONLY for new Business accounts
+    if (role === "business") {
+      const check = validateCompanyEmail(normalizedEmail);
+      if (!check.valid) {
+        throw new AppError(400, "PERSONAL_EMAIL_NOT_ALLOWED", check.reason);
       }
-      if (role === "business") {
-        const check = validateCompanyEmail(normalizedEmail);
-        if (!check.valid) {
-          throw new AppError(400, "PERSONAL_EMAIL_NOT_ALLOWED", check.reason);
-        }
-      }
-      const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10);
-      user = await User.create({
-        name: name || normalizedEmail.split("@")[0],
-        email: normalizedEmail,
-        passwordHash,
-        role,
-        avatarUrl,
-        isEmailVerified: true,
-        credits: 25,
-      });
     }
 
-    user.lastLoginAt = new Date();
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10);
+    user = await User.create({
+      name: displayName,
+      email: normalizedEmail,
+      passwordHash,
+      firebaseUid,
+      authProvider: "google",
+      role,
+      avatarUrl,
+      isEmailVerified: emailVerified,
+      credits: 25,
+      projectSlots: 0,
+    });
+    user.profileCompletion = user.computeProfileCompletion();
     await user.save();
-    const token = signToken(user);
-    setAuthCookie(res, token);
-    res.json({ success: true, token, user: user.toSafeJSON() });
-  })
-);
+
+    if (role === "consultant") {
+      const slug = `${slugify(displayName)}-${String(user._id).slice(-4)}`;
+      await Consultant.create({
+        userId: user._id,
+        name: user.name,
+        slug,
+        headline: "Business Advisor & Consultant",
+        expertiseField: "Fundraising & Pitch Decks",
+        hourlyFeeInr: 2500,
+        availability: "Limited",
+        timeSlots: [],
+        email: user.email,
+        city: "Bengaluru",
+      });
+    } else if (role === "business") {
+      await Founder.create({
+        userId: user._id,
+        name: user.name,
+        roleTitle: "Founder",
+        company: `${user.name}'s Venture`,
+        cohort: "BusinessAlly Innovation Alumni",
+        originType: "internal",
+        email: user.email,
+        city: "Bengaluru",
+      });
+    }
+    invalidateCountsCache();
+  } else {
+    if (!user.isActive) {
+      throw new AppError(403, "ACCOUNT_DISABLED", "This account has been deactivated. Please contact support.");
+    }
+    if (!user.firebaseUid) user.firebaseUid = firebaseUid;
+    if (avatarUrl && !user.avatarUrl) user.avatarUrl = avatarUrl;
+    if (emailVerified && !user.isEmailVerified) user.isEmailVerified = true;
+    if (user.authProvider === "local") user.authProvider = "google";
+  }
+
+  user.lastLoginAt = new Date();
+  await user.save();
+  const token = signToken(user);
+  setAuthCookie(res, token);
+  res.json({ success: true, token, user: user.toSafeJSON() });
+});
+
+router.post("/firebase-login", handleFirebaseAuth);
+router.post("/firebase", handleFirebaseAuth);
 
 router.post("/logout", (req, res) => {
   clearAuthCookie(res);
@@ -220,13 +293,89 @@ router.put(
   "/profile",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const allowed = ["name", "phone", "companyName", "title", "bio", "city", "linkedinUrl", "website", "avatarUrl"];
+    const allowed = ["name", "phone", "whatsappNumber", "companyName", "title", "bio", "city", "linkedinUrl", "website", "avatarUrl"];
     for (const key of allowed) {
       if (req.body[key] !== undefined) req.user[key] = String(req.body[key]).trim();
     }
+    let verificationEmailSent = false;
+    if (req.body.email !== undefined) {
+      const nextEmail = String(req.body.email).trim().toLowerCase();
+      if (nextEmail && nextEmail !== req.user.email) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+          throw new AppError(400, "INVALID_EMAIL", "Please enter a valid email address.");
+        }
+        if (req.user.role === "business") {
+          const check = validateCompanyEmail(nextEmail);
+          if (!check.valid) throw new AppError(400, "PERSONAL_EMAIL_NOT_ALLOWED", check.reason);
+        }
+        const exists = await User.findOne({ email: nextEmail, _id: { $ne: req.user._id } });
+        if (exists) throw new AppError(409, "EMAIL_EXISTS", "This email is already in use by another account.");
+        req.user.email = nextEmail;
+        req.user.isEmailVerified = false;
+        req.user.verificationToken = crypto.randomBytes(24).toString("hex");
+        verificationEmailSent = true;
+      }
+    }
     req.user.profileCompletion = req.user.computeProfileCompletion();
     await req.user.save();
-    res.json({ success: true, user: req.user.toSafeJSON() });
+
+    if (verificationEmailSent) {
+      sendTransactionalEmail({
+        to: req.user.email,
+        subject: "Verify your updated BusinessAlly email",
+        badge: "Verification",
+        heading: "Confirm your new email address",
+        intro: "Please verify your updated email address to keep chat and alerts active.",
+        ctaText: "Verify Email Address",
+        ctaUrl: `/auth/verify-email?token=${req.user.verificationToken}`,
+        category: "account",
+        respectUnsubscribe: false,
+      }).catch(() => {});
+    }
+
+    res.json({
+      success: true,
+      user: req.user.toSafeJSON(),
+      verificationEmailSent,
+      message: verificationEmailSent
+        ? "Profile saved! A verification email has been sent to your new address."
+        : "Profile updated successfully.",
+    });
+  })
+);
+
+router.post(
+  "/send-email-verification",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    if (req.user.isEmailVerified) {
+      return res.json({ success: true, alreadyVerified: true, message: "Your email address is already verified." });
+    }
+    if (!req.user.email) {
+      throw new AppError(400, "NO_EMAIL", "Please save an email address first.");
+    }
+    if (!req.user.verificationToken) {
+      req.user.verificationToken = crypto.randomBytes(24).toString("hex");
+      await req.user.save();
+    }
+    sendTransactionalEmail({
+      to: req.user.email,
+      subject: "Verify your BusinessAlly email",
+      badge: "Verification",
+      heading: `Verify your email, ${req.user.name}`,
+      intro: "Click the button below to verify your email address and unlock real-time chat and bid notifications.",
+      ctaText: "Verify Email Address",
+      ctaUrl: `/auth/verify-email?token=${req.user.verificationToken}`,
+      category: "account",
+      respectUnsubscribe: false,
+    }).catch(() => {});
+
+    res.json({
+      success: true,
+      alreadyVerified: false,
+      message: `Verification link sent to ${req.user.email}.`,
+      verificationPreviewUrl: `/auth/verify-email?token=${req.user.verificationToken}`,
+    });
   })
 );
 

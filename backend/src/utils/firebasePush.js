@@ -116,7 +116,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
               title: String(title || "BusinessAlly"),
               body: String(body || ""),
             },
-            // React Native Android notification channel & styling
+            // React Native Android notification channel & styling (shows in mobile drawer!)
             android: {
               priority: "HIGH",
               ttl: "86400s",
@@ -125,6 +125,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
                 sound: "default",
                 tag: notifTag,
                 color: "#0a2e24",
+                visibility: "PUBLIC",
                 notification_priority: "PRIORITY_MAX",
                 default_vibrate_timings: true,
               },
@@ -141,14 +142,17 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
                 },
               },
             },
-            // Web Push / Browser Notification Bar payload
+            // Web Push / Laptop Notification Center & Mobile Browser Shade payload
             webpush: {
               headers: { Urgency: "high", TTL: "86400" },
               notification: {
                 title: String(title || "BusinessAlly"),
                 body: String(body || ""),
+                icon: buildAbsoluteLink("/icon.svg"),
+                badge: buildAbsoluteLink("/icon.svg"),
                 tag: notifTag,
                 renotify: true,
+                requireInteraction: false,
                 vibrate: [180, 90, 180],
               },
               fcm_options: { link: absoluteLink },
@@ -229,13 +233,13 @@ export async function sendBroadcastPush({
     userQuery._id = { $in: validIds };
   } else if (!audienceTargets.includes("all")) {
     subQuery.audience = { $in: audienceTargets };
-    const roleTargets = audienceTargets.filter((t) => ["business", "consultant", "client", "admin"].includes(t));
+    const roleTargets = audienceTargets.filter((t) => ["business", "investor", "consultant", "client", "admin"].includes(t));
     userQuery.role = { $in: roleTargets };
   }
 
   const [subs, users] = await Promise.all([
     PushSubscription.find(subQuery).select("token").lean(),
-    audienceTargets.includes("guest") && !audienceTargets.some((t) => ["business", "consultant", "client", "admin", "all"].includes(t))
+    audienceTargets.includes("guest") && !audienceTargets.some((t) => ["business", "investor", "consultant", "client", "admin", "all"].includes(t))
       ? Promise.resolve([])
       : User.find(userQuery).select("fcmTokens").lean(),
   ]);

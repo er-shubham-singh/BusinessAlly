@@ -3,6 +3,7 @@ import { ContactUnlock } from "../models/ContactUnlock.js";
 import { CreditTransaction } from "../models/CreditTransaction.js";
 import { Conversation, Message } from "../models/Chat.js";
 import { Business } from "../models/Business.js";
+import { Investor } from "../models/Investor.js";
 import { Consultant } from "../models/Consultant.js";
 import { Founder } from "../models/Founder.js";
 import { CoFounder } from "../models/CoFounder.js";
@@ -26,6 +27,18 @@ async function resolveTarget(targetType, targetId) {
       name: doc.name,
       userId: doc.ownerId?._id || null,
       isVerifiedUser: Boolean(doc.ownerId?.isEmailVerified),
+    };
+  }
+  if (targetType === "investor") {
+    const doc = await Investor.findById(targetId).lean();
+    if (!doc) return null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id email isEmailVerified").lean() : null;
+    return {
+      doc,
+      email: doc.email || owner?.email,
+      name: doc.name,
+      userId: owner?._id || null,
+      isVerifiedUser: Boolean(owner?.isEmailVerified),
     };
   }
   if (targetType === "consultant") {

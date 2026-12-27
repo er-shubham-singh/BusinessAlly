@@ -5,16 +5,24 @@ import Link from "next/link";
 import {
   AlertCircle,
   Bell,
+  BellRing,
   Calendar,
   CheckCheck,
   CheckCircle2,
+  CircleDollarSign,
   MessageCircle,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { getSocket } from "@/lib/socket";
+import {
+  enableFirebasePushNotifications,
+  getNotificationPermission,
+  showSystemNotification,
+} from "@/lib/firebasePush";
 
 interface NotifItem {
   _id: string;
@@ -29,6 +37,12 @@ interface NotifItem {
 function getNotifStyle(type: string) {
   if (type === "approval") {
     return { icon: CheckCircle2, iconClass: "bg-emerald-50 text-[#1d5744] border-emerald-200", badge: "Review", dot: "bg-[#1d5744]" };
+  }
+  if (type === "outbid") {
+    return { icon: TrendingUp, iconClass: "bg-rose-50 text-rose-600 border-rose-200", badge: "Outbid", dot: "bg-rose-500" };
+  }
+  if (type === "bid" || type === "bid_competing" || type === "bid_status") {
+    return { icon: CircleDollarSign, iconClass: "bg-emerald-50 text-[#1d5744] border-emerald-200", badge: "Bid", dot: "bg-[#1d5744]" };
   }
   if (type === "chat") {
     return { icon: MessageCircle, iconClass: "bg-[#e9eee0] text-[#0a2e24] border-[#c8d4b4]", badge: "Message", dot: "bg-[#0a2e24]" };
@@ -61,7 +75,27 @@ export function NotificationBell() {
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [items, setItems] = useState<NotifItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [osPerm, setOsPerm] = useState<NotificationPermission | "unsupported">("default");
+  const [enablingOs, setEnablingOs] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setOsPerm(getNotificationPermission());
+  }, [open]);
+
+  const handleEnableOsAlerts = async () => {
+    setEnablingOs(true);
+    try {
+      await enableFirebasePushNotifications();
+      setOsPerm(getNotificationPermission());
+      toast("Laptop & mobile notification tray alerts enabled!", "success");
+    } catch (err) {
+      setOsPerm(getNotificationPermission());
+      toast((err as Error).message || "Could not enable device notifications.", "error");
+    } finally {
+      setEnablingOs(false);
+    }
+  };
 
   const unreadCount = items.filter((n) => !n.isRead).length;
 
@@ -99,6 +133,14 @@ export function NotificationBell() {
         setUnreadNotifications(next.filter((n) => !n.isRead).length);
         return next;
       });
+      // Deliver to OS Notification Center (laptop sidebar tray & mobile browser shade)
+      showSystemNotification({
+        title: normalized.title || "BusinessAlly",
+        body: normalized.body,
+        link: normalized.linkUrl || "/",
+        tag: normalized._id,
+      }).catch(() => {});
+
       toast(normalized.body, normalized.type === "approval" ? "success" : "info", {
         title: normalized.title || "New Notification",
         duration: 6000,
@@ -224,6 +266,22 @@ export function NotificationBell() {
                 Unread ({unreadCount})
               </button>
             </div>
+
+            {osPerm !== "granted" && osPerm !== "unsupported" && (
+              <button
+                type="button"
+                disabled={enablingOs || osPerm === "denied"}
+                onClick={handleEnableOsAlerts}
+                className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#c8d4b4] bg-[#eef1e8] px-3 py-2 text-[11px] font-semibold text-[#0a2e24] transition hover:bg-[#dce4c9] disabled:opacity-60"
+              >
+                <BellRing size={13} />
+                {osPerm === "denied"
+                  ? "Device notifications blocked in browser settings"
+                  : enablingOs
+                    ? "Enabling..."
+                    : "Enable Laptop & Mobile Tray Alerts"}
+              </button>
+            )}
           </div>
 
           <div className="max-h-[360px] divide-y divide-slate-100 overflow-y-auto p-1.5">

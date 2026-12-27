@@ -8,6 +8,7 @@ import { useAuth } from "./auth-context";
 
 export interface PublicCounts {
   businesses: number;
+  investors: number;
   consultants: number;
   founders: number;
   cofounders: number;
@@ -28,7 +29,7 @@ export interface MeetingPopupData {
 }
 
 export interface OutreachTarget {
-  targetType: "business" | "consultant" | "founder" | "cofounder";
+  targetType: "business" | "investor" | "consultant" | "founder" | "cofounder";
   targetId: string;
   name: string;
   subtitle?: string;
@@ -75,6 +76,7 @@ interface UIContextValue {
 
 const defaultCounts: PublicCounts = {
   businesses: 0,
+  investors: 0,
   consultants: 0,
   founders: 0,
   cofounders: 0,

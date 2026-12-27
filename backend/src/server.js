@@ -16,6 +16,8 @@ import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 import authRoutes from "./routes/auth.routes.js";
 import cmsRoutes from "./routes/cms.routes.js";
 import businessRoutes from "./routes/business.routes.js";
+import investorRoutes from "./routes/investor.routes.js";
+import bidRoutes from "./routes/bid.routes.js";
 import founderRoutes from "./routes/founder.routes.js";
 import cofounderRoutes from "./routes/cofounder.routes.js";
 import consultantRoutes from "./routes/consultant.routes.js";
@@ -73,6 +75,9 @@ app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/cms", cmsRoutes);
 app.use("/api/v1/businesses", businessRoutes);
 app.use("/api/v1/projects", businessRoutes); // alias enforcing identical work-email validation
+app.use("/api/v1/investors", investorRoutes);
+app.use("/api/v1/bids", bidRoutes);
+app.use("/api/v1/interests", bidRoutes);
 app.use("/api/v1/founders", founderRoutes);
 app.use("/api/v1/co-founders", cofounderRoutes);
 app.use("/api/v1/consultants", consultantRoutes);

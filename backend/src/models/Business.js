@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { LIFECYCLE_STAGES, FUNDING_ROUNDS } from "../config/constants.js";
+import { LIFECYCLE_STAGES, FUNDING_ROUNDS, BID_TYPES, BID_STATUSES } from "../config/constants.js";
 
 const businessSchema = new mongoose.Schema(
   {
@@ -66,6 +66,14 @@ const businessSchema = new mongoose.Schema(
     revenueInr: { type: Number, default: 0 },
     valuationInr: { type: Number, default: 0 },
     askingAmountInr: { type: Number, default: 0 },
+    fundingRaisedInr: { type: Number, default: 0, min: 0 },
+    minBidAmountInr: { type: Number, default: 10000, min: 0 },
+    bidStatus: { type: String, enum: BID_STATUSES, default: "open", index: true },
+    bidType: { type: String, enum: BID_TYPES, default: "Equity" },
+    bidCount: { type: Number, default: 0, min: 0 },
+    totalBidAmountInr: { type: Number, default: 0, min: 0 },
+    adminBidAdjustCount: { type: Number, default: 0, min: 0 },
+    adminBidAdjustAmountInr: { type: Number, default: 0, min: 0 },
     equityOfferedPct: { type: Number, default: 0 },
     traction: {
       monthlyRevenue: { type: String, trim: true, default: "" },

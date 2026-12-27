@@ -2,6 +2,8 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "../config/db.js";
 import { User } from "../models/User.js";
 import { Business } from "../models/Business.js";
+import { Investor } from "../models/Investor.js";
+import { Bid } from "../models/Bid.js";
 import { Founder } from "../models/Founder.js";
 import { CoFounder } from "../models/CoFounder.js";
 import { Consultant } from "../models/Consultant.js";
@@ -42,6 +44,7 @@ async function run() {
   const demoUsers = [
     { name: "Arjun Mehta", email: "admin@businessally.in", role: "admin", companyName: "BusinessAlly", title: "Platform Administrator", city: "Bengaluru", isEmailVerified: true, credits: 9999, projectSlots: 10 },
     { name: "Kavya Nair", email: "founder@kavyafin.in", role: "business", companyName: "KavyaFin Technologies", title: "Founder & CEO", city: "Bengaluru", isEmailVerified: true, credits: 500, projectSlots: 2 },
+    { name: "Rohan Deshmukh", email: "investor@meridianventures.in", role: "investor", companyName: "Meridian Growth Capital", title: "Managing Partner", city: "Mumbai", isEmailVerified: true, credits: 600, projectSlots: 0 },
     { name: "Dr. Meera Iyer", email: "meera@iyeradvisory.in", role: "consultant", companyName: "Iyer Growth Advisory", title: "Ex-McKinsey Strategy Advisor", city: "Mumbai", isEmailVerified: true, credits: 450, projectSlots: 0 },
     { name: "Siddharth Rao", email: "siddharth@example.com", role: "client", companyName: "Independent Builder", title: "Aspiring Entrepreneur", city: "Hyderabad", isEmailVerified: true, credits: 300, projectSlots: 0 },
   ];
@@ -767,6 +770,139 @@ async function run() {
         status: "pending",
         referenceNote: "Scheduled weekly escrow settlement",
       });
+    }
+  }
+
+  // Seed diverse Investors network for all types of businesses (SMEs, D2C, Manufacturing, SaaS, etc.)
+  if (!DRY_RUN) {
+    const seedInvestors = [
+      {
+        userId: userMap.investor?._id,
+        name: "Meridian Growth Capital",
+        type: "VC Firm",
+        email: "investor@meridianventures.in",
+        location: "Mumbai, India",
+        geographicPreferences: ["India", "Southeast Asia", "Global"],
+        thesis: "Backing capital-efficient B2B SaaS, FinTech infrastructure, and high-margin SME-enabling platforms from Early Revenue through Scale-Up.",
+        industries: ["SaaS & Enterprise", "FinTech", "AI & Machine Learning", "Logistics & Supply Chain"],
+        stages: ["Pre-Seed", "Seed", "Series A"],
+        focusLifecycleStages: ["Early Revenue", "Growth", "Scale-Up"],
+        ticketSize: { min: 2500000, max: 50000000 },
+        portfolio: ["PayGrid", "FleetFlow", "LedgerBox"],
+        dealsCompleted: 18,
+        isGlobalPartner: true,
+        isVerified: true,
+      },
+      {
+        name: "Ananya Kapoor",
+        type: "Angel Investor",
+        email: "ananya.kapoor@angels.in",
+        location: "Bengaluru, India",
+        geographicPreferences: ["India"],
+        thesis: "Former D2C operator writing first cheques in consumer brands, food & beverage, health, and retail-tech businesses.",
+        industries: ["E-Commerce & D2C", "Food & Beverage", "HealthTech", "Travel & Hospitality"],
+        stages: ["Pre-Seed", "Seed"],
+        focusLifecycleStages: ["MVP", "Pre-Revenue", "Early Revenue"],
+        ticketSize: { min: 500000, max: 5000000 },
+        portfolio: ["PureCraft", "UrbanBrew"],
+        dealsCompleted: 11,
+        isVerified: true,
+      },
+      {
+        name: "Surya Family Office",
+        type: "Family Office",
+        email: "deals@suryafamilyoffice.in",
+        location: "Delhi NCR, India",
+        geographicPreferences: ["India", "Middle East"],
+        thesis: "Long-term patient capital for profitable manufacturing, agri-business, logistics, and clean-energy enterprises.",
+        industries: ["Manufacturing & Industrial", "AgriTech", "CleanTech & Climate", "Logistics & Supply Chain"],
+        stages: ["Series A", "Series B", "Strategic Round"],
+        focusLifecycleStages: ["Profitable", "Scale-Up", "Mature"],
+        ticketSize: { min: 10000000, max: 150000000 },
+        portfolio: ["VayuGrid", "KisanColdChain"],
+        dealsCompleted: 9,
+        isGlobalPartner: true,
+        isVerified: true,
+      },
+      {
+        name: "Velocity RBF Capital",
+        type: "Revenue-Based Financing (RBF)",
+        email: "underwriting@velocityrbf.in",
+        location: "Pune, India",
+        geographicPreferences: ["India"],
+        thesis: "Non-dilutive revenue-based growth financing for profitable D2C brands, SaaS, and recurring-revenue service businesses.",
+        industries: ["E-Commerce & D2C", "SaaS & Enterprise", "EdTech", "Media & Creator Economy"],
+        stages: ["Debt Financing", "Bootstrapped"],
+        focusLifecycleStages: ["Early Revenue", "Growth", "Profitable"],
+        ticketSize: { min: 1000000, max: 25000000 },
+        portfolio: ["CraftNest", "LearnLoop"],
+        dealsCompleted: 42,
+        isVerified: true,
+      },
+      {
+        name: "Pragati MSME Credit Fund",
+        type: "Bank / NBFC",
+        email: "credit@pragatimsme.in",
+        location: "Ahmedabad, India",
+        geographicPreferences: ["India"],
+        thesis: "Working capital and equipment expansion loans tailored for registered manufacturing, wholesale, and regional enterprises.",
+        industries: ["Manufacturing & Industrial", "Food & Beverage", "PropTech & Real Estate", "AgriTech"],
+        stages: ["Debt Financing"],
+        focusLifecycleStages: ["Early Revenue", "Growth", "Profitable", "Mature"],
+        ticketSize: { min: 2500000, max: 100000000 },
+        portfolio: [],
+        dealsCompleted: 120,
+        isVerified: true,
+      },
+      {
+        name: "Horizon Impact Syndicate",
+        type: "Syndicate",
+        email: "leads@horizonsyndicate.in",
+        location: "Hyderabad, India",
+        geographicPreferences: ["India", "Global"],
+        thesis: "Operator-led syndicate backing HealthTech, CleanTech, Mobility/EV, and EdTech businesses solving real-world Indian challenges.",
+        industries: ["HealthTech", "CleanTech & Climate", "Mobility & EV", "EdTech"],
+        stages: ["Seed", "Series A"],
+        focusLifecycleStages: ["MVP", "Early Revenue", "Growth"],
+        ticketSize: { min: 1500000, max: 20000000 },
+        portfolio: ["MedBridge", "VoltFleet"],
+        dealsCompleted: 14,
+        isVerified: false,
+      },
+    ];
+    for (const inv of seedInvestors) {
+      await Investor.findOneAndUpdate(
+        { name: inv.name },
+        { $setOnInsert: inv },
+        { upsert: true, new: true }
+      );
+    }
+
+    // Seed sample investor bids if none exist
+    if (userMap.investor && (await Bid.countDocuments()) === 0) {
+      const sampleBiz = await Business.findOne({ status: "approved" }).lean();
+      if (sampleBiz) {
+        await Bid.create({
+          businessId: sampleBiz._id,
+          investorUserId: userMap.investor._id,
+          investorName: "Meridian Growth Capital",
+          investorEmail: userMap.investor.email,
+          investorType: "VC Firm",
+          organization: "Meridian Growth Capital",
+          location: "Mumbai, India",
+          amountInr: 2500000,
+          equityPct: 2.5,
+          bidType: "Equity",
+          stageInterest: sampleBiz.lifecycleStage,
+          message: "Strong SME traction — interested in leading a diligence call this week.",
+          source: "investor",
+          status: "connected",
+        });
+        await Business.updateOne(
+          { _id: sampleBiz._id },
+          { $set: { bidCount: 1, totalBidAmountInr: 2500000 } }
+        );
+      }
     }
   }
 

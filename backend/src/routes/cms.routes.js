@@ -1,5 +1,6 @@
 import express from "express";
 import { Business } from "../models/Business.js";
+import { Investor } from "../models/Investor.js";
 import { Consultant } from "../models/Consultant.js";
 import { Founder } from "../models/Founder.js";
 import { CoFounder } from "../models/CoFounder.js";
@@ -20,9 +21,10 @@ router.get(
     const cached = getCachedCounts();
     if (cached) return res.json({ success: true, cached: true, counts: cached });
 
-    const [businesses, consultants, founders, cofounders, courses, events, blogs] =
+    const [businesses, investors, consultants, founders, cofounders, courses, events, blogs] =
       await Promise.all([
         Business.countDocuments({ status: "approved" }),
+        Investor.countDocuments(),
         Consultant.countDocuments({ status: "active" }),
         Founder.countDocuments({ status: "active" }),
         CoFounder.countDocuments({
@@ -35,7 +37,7 @@ router.get(
         BlogPost.countDocuments({ status: "published", publishAt: { $lte: new Date() } }),
       ]);
 
-    const counts = { businesses, consultants, founders, cofounders, courses, events, blogs };
+    const counts = { businesses, investors, consultants, founders, cofounders, courses, events, blogs };
     setCachedCounts(counts);
     res.json({ success: true, cached: false, counts });
   })

@@ -7,6 +7,7 @@ import {
   X,
   Home,
   Building2,
+  CircleDollarSign,
   Briefcase,
   Users,
   GraduationCap,
@@ -57,6 +58,7 @@ export function SideDrawer() {
   const navItems = [
     { label: "Home", href: "/", icon: Home },
     { label: `Explore Business (${counts.businesses})`, href: "/businesses", icon: Building2 },
+    { label: `Explore Investors (${counts.investors})`, href: "/investors", icon: CircleDollarSign },
     { label: `Explore Consultants (${counts.consultants})`, href: "/consultancy", icon: Briefcase },
     { label: `Explore Founder (${counts.founders})`, href: "/founders", icon: Users },
     { label: `Courses (${counts.courses})`, href: "/courses", icon: GraduationCap },

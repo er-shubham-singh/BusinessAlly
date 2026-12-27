@@ -112,11 +112,13 @@ export function PanelShell({
   title,
   subtitle,
   links,
+  activeHref,
   children,
 }: {
   title: string;
   subtitle: string;
   links: PanelNavLink[];
+  activeHref?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -183,7 +185,7 @@ export function PanelShell({
         <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
           {visibleLinks.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active = activeHref ? activeHref === item.href : pathname === item.href;
             return (
               <Link
                 key={item.href}

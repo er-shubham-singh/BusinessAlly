@@ -46,9 +46,79 @@ export const BLOG_CATEGORIES = [
   "Growth Strategy", "Product & AI", "Case Studies",
 ];
 
+export const BID_TYPES = ["Equity", "SAFE", "Convertible Note", "Debt", "Revenue Share"];
+
+export const BID_STATUSES = [
+  { value: "open", label: "Bidding Open", badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+  { value: "closing_soon", label: "Closing Soon", badgeClass: "border-amber-200 bg-amber-50 text-amber-800" },
+  { value: "closed", label: "Bidding Closed", badgeClass: "border-slate-200 bg-slate-100 text-slate-600" },
+];
+
+export const INVESTOR_TYPE_GROUPS = [
+  {
+    group: "Early-Stage & Individual",
+    types: [
+      "Angel Investor",
+      "Super Angel",
+      "Angel Network",
+      "Syndicate",
+      "Friends & Family",
+    ],
+  },
+  {
+    group: "Institutional & Venture Funds",
+    types: [
+      "VC Firm",
+      "Micro VC",
+      "Growth Equity",
+      "Private Equity (PE)",
+      "Post-IPO / Public Equity",
+      "Secondary Market Investor",
+      "Hedge Fund",
+      "Sovereign Wealth Fund",
+    ],
+  },
+  {
+    group: "Corporate & Strategic",
+    types: [
+      "Corporate Investor",
+      "Corporate VC (CVC)",
+      "Strategic Investor",
+    ],
+  },
+  {
+    group: "Wealth & Allocators",
+    types: [
+      "Family Office",
+      "Endowment / Foundation",
+      "Pension Fund",
+      "Fund of Funds",
+    ],
+  },
+  {
+    group: "Ecosystem & Alternative Capital",
+    types: [
+      "Accelerator / Incubator",
+      "Venture Studio",
+      "Crowdfunding Platform",
+      "Venture Debt",
+      "Convertible Note Investor",
+      "Crypto / Web3 Fund",
+      "Revenue-Based Financing (RBF)",
+      "Impact Investor",
+      "Government / Grant Agency",
+      "Non-Equity / Ecosystem Support",
+      "Bank / NBFC",
+    ],
+  },
+];
+
+export const INVESTOR_TYPES = INVESTOR_TYPE_GROUPS.flatMap((g) => g.types);
+
 export const AUDIENCE_OPTIONS = [
   { id: "all", label: "All Users" },
   { id: "business", label: "Businesses / Startups" },
+  { id: "investor", label: "Investors" },
   { id: "consultant", label: "Consultants" },
   { id: "client", label: "Users / Clients" },
   { id: "none", label: "Don't Notify" },

@@ -25,7 +25,7 @@ export function OutreachButtons({
   creditTier = "Entry Tier",
   compact = false,
 }: {
-  targetType: "business" | "consultant" | "founder" | "cofounder";
+  targetType: "business" | "investor" | "consultant" | "founder" | "cofounder";
   targetId: string;
   name: string;
   subtitle?: string;

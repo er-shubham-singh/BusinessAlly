@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Clock, ExternalLink, Pencil, X } from "lucide-react";
+import Link from "next/link";
+import { Clock, ExternalLink, X } from "lucide-react";
 import { PanelAccessGate, PanelShell } from "@/components/PanelShell";
 import { ADMIN_NAV } from "@/lib/panel-nav";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useUI } from "@/lib/ui-context";
 import { BusinessChangesDiff, type FieldChange } from "@/components/BusinessChangesDiff";
 import { AdminReviewCommentBox } from "@/components/AdminReviewCommentBox";
-import { AdminEditBusinessModal } from "@/components/AdminEditBusinessModal";
 
 interface ApprovalItem {
   _id: string;
@@ -37,7 +37,8 @@ function ApprovalsInner() {
   const [items, setItems] = useState<ApprovalItem[]>([]);
   const [decidingId, setDecidingId] = useState("");
   const [feedbackItem, setFeedbackItem] = useState<ApprovalItem | null>(null);
-  const [editingItem, setEditingItem] = useState<ApprovalItem | null>(null);
+  const [rejectItem, setRejectItem] = useState<ApprovalItem | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   const load = () => {
     apiFetch<{ items: ApprovalItem[] }>("/admin/approvals")
@@ -49,19 +50,21 @@ function ApprovalsInner() {
     load();
   }, []);
 
-  const decide = async (id: string, decision: "approve" | "reject") => {
+  const decide = async (id: string, decision: "approve" | "reject", comment = "") => {
     setDecidingId(id);
     try {
       await apiFetch(`/admin/approvals/${id}/decision`, {
         method: "POST",
-        body: JSON.stringify({ decision }),
+        body: JSON.stringify({ decision, comment }),
       });
       toast(
         decision === "approve"
-          ? "Approved & published! Business owner notified via email & alert."
-          : "Rejected. Business owner notified.",
+          ? "Approved & published! Owner notified on Panel, Mobile Push & Email."
+          : "Rejected! Owner notified on Panel, Mobile Push & Email.",
         "success"
       );
+      setRejectItem(null);
+      setRejectReason("");
       refreshCounts();
       load();
     } catch (err) {
@@ -73,11 +76,16 @@ function ApprovalsInner() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-950">Approvals &amp; Verification Queue</h1>
-        <p className="text-xs text-slate-500">
-          Approve new business listings, inspect Before → After field diffs on edits, or flag specific fields for correction.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-950">Approvals &amp; Verification Queue</h1>
+          <p className="text-xs text-slate-500">
+            Approve, reject, edit directly, or request changes. Every action automatically notifies the business owner.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-[#124034]">
+          Alerts: Panel · Mobile Push · Email
+        </span>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -149,13 +157,12 @@ function ApprovalsInner() {
                     </div>
 
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setEditingItem(item)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#1d5744]/30 bg-[#eef1e8] px-3 py-2 text-xs font-semibold text-[#0a2e24] hover:bg-[#dce4c9]"
+                      <Link
+                        href={`/submit-startup?edit=${item._id}`}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       >
-                        <Pencil size={12} /> Edit
-                      </button>
+                        Edit
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setFeedbackItem(item)}
@@ -174,7 +181,10 @@ function ApprovalsInner() {
                       <button
                         type="button"
                         disabled={isBusy}
-                        onClick={() => decide(item._id, "reject")}
+                        onClick={() => {
+                          setRejectItem(item);
+                          setRejectReason("");
+                        }}
                         className="rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
                       >
                         Reject
@@ -215,14 +225,42 @@ function ApprovalsInner() {
           </div>
         </div>
       )}
-      <AdminEditBusinessModal
-        business={editingItem}
-        onClose={() => setEditingItem(null)}
-        onSaved={() => {
-          load();
-          refreshCounts();
-        }}
-      />
+      {/* Reject with Reason Modal */}
+      {rejectItem && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-950">Reject Listing: {rejectItem.name}</h3>
+                <p className="mt-0.5 text-xs text-slate-500">Owner will be notified on Panel, Mobile Push &amp; Email.</p>
+              </div>
+              <button type="button" onClick={() => setRejectItem(null)} className="rounded-full border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100">
+                <X size={15} />
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Reason for rejection (optional, e.g., missing company website or invalid business details)..."
+              className="mt-4 w-full rounded-xl border border-slate-200 p-3 text-xs outline-none focus:border-red-400"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectItem(null)} className="h-9 rounded-lg border border-slate-300 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={decidingId === rejectItem._id}
+                onClick={() => decide(rejectItem._id, "reject", rejectReason.trim())}
+                className="h-9 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {decidingId === rejectItem._id ? "Rejecting..." : "Reject & Notify Owner"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

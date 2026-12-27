@@ -19,14 +19,29 @@ import {
   Inbox,
   BarChart3,
   Settings,
+  CircleDollarSign,
+  Compass,
+  HandCoins,
+  TrendingUp,
 } from "lucide-react";
 import type { PanelNavLink } from "@/components/PanelShell";
 
 export const BUSINESS_NAV: PanelNavLink[] = [
   { label: "My Businesses", href: "/business-panel", icon: LayoutDashboard },
   { label: "Add Project / Business", href: "/business-panel/projects/new", icon: PlusCircle },
+  { label: "Incoming Bids", href: "/business-panel/bids", icon: HandCoins },
   { label: "Credits & Plans", href: "/business-panel/credits", icon: Coins },
   { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
+];
+
+export const INVESTOR_NAV: PanelNavLink[] = [
+  { label: "Bids & Portfolio", href: "/investor-panel?tab=investments", icon: CircleDollarSign },
+  { label: "Analytics", href: "/investor-panel?tab=overview", icon: TrendingUp },
+  { label: "Investor Profile", href: "/investor-panel?tab=thesis", icon: Briefcase },
+  { label: "Credits & Plans", href: "/investor-panel/credits", icon: Coins },
+  { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
+  { label: "Browse Businesses", href: "/businesses", icon: Compass },
+  { label: "Investors Directory", href: "/investors", icon: Users },
 ];
 
 export const CONSULTANT_NAV: PanelNavLink[] = [
@@ -48,6 +63,8 @@ export const ADMIN_NAV: PanelNavLink[] = [
   { label: "Approval Queue", href: "/admin/approvals", icon: ShieldCheck },
   { label: "Manage Users", href: "/admin/users", icon: Users },
   { label: "Businesses", href: "/admin/businesses", icon: Building2 },
+  { label: "Investors Network", href: "/admin/investors", icon: CircleDollarSign },
+  { label: "Bid Control Desk", href: "/admin/bids", icon: HandCoins },
   { label: "Consultants", href: "/admin/consultants", icon: Briefcase },
   { label: "Weekly Payouts & Ledger", href: "/admin/payouts", icon: Wallet },
   { label: "Courses", href: "/admin/courses", icon: GraduationCap },

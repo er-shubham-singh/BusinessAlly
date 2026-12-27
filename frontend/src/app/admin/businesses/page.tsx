@@ -170,12 +170,20 @@ function Inner() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1.5">
+                      <Link
+                        href={`/submit-startup?edit=${b._id}`}
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#1d5744]/30 bg-[#eef1e8] px-2.5 text-[11px] font-semibold text-[#0a2e24] hover:bg-[#dce4c9]"
+                        title="Open full-page edit & approval studio"
+                      >
+                        <Pencil size={11} /> Edit
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setEditing(b)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#1d5744]/30 bg-[#eef1e8] px-2.5 text-[11px] font-semibold text-[#0a2e24] hover:bg-[#dce4c9]"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        title="Quick modal edit"
                       >
-                        <Pencil size={11} /> Edit
+                        Quick
                       </button>
                       {b.slug && (
                         <Link

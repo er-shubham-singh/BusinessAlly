@@ -43,6 +43,8 @@ export function getPanelPathForRole(role?: string): string {
   switch (role) {
     case "business":
       return "/business-panel";
+    case "investor":
+      return "/investor-panel";
     case "consultant":
       return "/consultancy-panel";
     case "admin":
@@ -57,6 +59,8 @@ export function getRoleLabel(role?: string): string {
   switch (role) {
     case "business":
       return "Business / Startup";
+    case "investor":
+      return "Investor";
     case "consultant":
       return "Consultant";
     case "admin":
@@ -66,6 +70,50 @@ export function getRoleLabel(role?: string): string {
     default:
       return "Guest";
   }
+}
+
+export function formatBidderCount(count?: number): string {
+  const n = Math.max(0, Number(count || 0));
+  if (n === 0) return "No bids yet";
+  if (n === 1) return "Bidded by 1 investor";
+  return `Bidded by ${n} investors`;
+}
+
+export function getBidStatusMeta(bidStatus?: string) {
+  if (bidStatus === "closing_soon") {
+    return { label: "Closing Soon", badgeClass: "border-amber-200 bg-amber-50 text-amber-800", dotClass: "bg-amber-500" };
+  }
+  if (bidStatus === "closed") {
+    return { label: "Closed", badgeClass: "border-slate-200 bg-slate-100 text-slate-600", dotClass: "bg-slate-400" };
+  }
+  return { label: "Bidding Open", badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700", dotClass: "bg-emerald-500" };
+}
+
+export function getStageBadgeStyle(stage?: string): string {
+  if (stage === "MVP" || stage === "Idea") return "border-sky-200 bg-sky-50 text-sky-700";
+  if (stage === "Pre-Revenue" || stage === "Pre-Seed") return "border-violet-200 bg-violet-50 text-violet-700";
+  if (stage === "Early Revenue" || stage === "Seed") return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  if (stage === "Profitable" || stage === "Mature") return "border-teal-200 bg-teal-50 text-teal-800";
+  if (stage === "Scale-Up" || stage === "Series A" || stage === "Series B") return "border-amber-200 bg-amber-50 text-amber-800";
+  if (stage === "Growth") return "border-indigo-200 bg-indigo-50 text-indigo-700";
+  return "border-slate-200 bg-slate-50 text-slate-700";
+}
+
+export function timeAgo(dateValue?: string | Date): string {
+  if (!dateValue) return "";
+  const diffSec = Math.floor((Date.now() - new Date(dateValue).getTime()) / 1000);
+  if (diffSec < 60) return "Just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
+export function normalizeBidStatus(status?: string): string {
+  if (status === "submitted") return "pending";
+  if (status === "under_review") return "reviewed";
+  if (status === "accepted") return "invested";
+  if (status === "withdrawn") return "declined";
+  return status || "pending";
 }
 
 export function buildFirstMessageTemplate({
@@ -80,6 +128,9 @@ export function buildFirstMessageTemplate({
   targetName?: string;
 }): string {
   const me = senderName || "a BusinessAlly member";
+  if (targetType === "investor") {
+    return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on BusinessAlly. I reviewed your investment thesis and would love to share our business profile and explore a fit.`;
+  }
   if (targetType === "consultant") {
     return `Hi ${targetName || "there"}, I'm ${me}. I came across your advisory profile on BusinessAlly and would like to discuss a focused consultation.`;
   }

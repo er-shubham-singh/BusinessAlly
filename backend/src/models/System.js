@@ -20,7 +20,7 @@ const notificationSchema = new mongoose.Schema(
     body: { type: String, required: true },
     type: {
       type: String,
-      enum: ["system", "approval", "payment", "chat", "meeting", "course", "event", "blog", "bid", "broadcast"],
+      enum: ["system", "approval", "payment", "chat", "meeting", "course", "event", "blog", "bid", "outbid", "bid_competing", "bid_status", "broadcast"],
       default: "system",
     },
     linkUrl: { type: String, default: "" },

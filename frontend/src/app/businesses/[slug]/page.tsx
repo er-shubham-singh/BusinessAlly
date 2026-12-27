@@ -20,6 +20,8 @@ import { formatCompactINR } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { BrandLoader, OutreachButtons } from "@/components/SharedBits";
+import { PlaceBidModal } from "@/components/PlaceBidModal";
+import { formatBidderCount, formatINR, getBidStatusMeta } from "@/lib/format";
 
 interface BizDetail {
   _id: string;
@@ -57,6 +59,24 @@ interface BizDetail {
   tags?: string[];
   revenueInr: number;
   valuationInr: number;
+  askingAmountInr?: number;
+  fundingRaisedInr?: number;
+  minBidAmountInr?: number;
+  bidStatus?: string;
+  bidType?: string;
+  bidCount?: number;
+  totalBidAmountInr?: number;
+  recentBids?: {
+    _id: string;
+    investorName?: string;
+    investorType?: string;
+    organization?: string;
+    amountInr: number;
+    equityPct?: number;
+    bidType?: string;
+    status: string;
+    createdAt?: string;
+  }[];
   traction?: {
     monthlyRevenue?: string;
     activeUsers?: string;
@@ -79,11 +99,15 @@ export default function BusinessDetailPage() {
   const [biz, setBiz] = useState<BizDetail | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const loadBiz = () => {
     apiFetch<{ business: BizDetail }>(`/businesses/${slug}`)
       .then((d) => setBiz(d.business))
       .catch(() => setBiz(null))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadBiz();
   }, [slug]);
 
   if (loading) return <BrandLoader />;
@@ -291,6 +315,71 @@ export default function BusinessDetailPage() {
                   </div>
                 </div>
               )}
+
+              {/* Live Investor Bidding Orderbook (matches investorBuddy) */}
+              <div id="bidding" className="scroll-mt-24 overflow-hidden rounded-2xl border border-[#c8d4b4] bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#d7dec9] bg-[#eef1e8]/60 px-5 py-4 dark:border-slate-800 dark:bg-slate-950/60">
+                  <div>
+                    <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1d5744]">
+                      <Users size={13} /> Live Investor Interest
+                    </p>
+                    <h2 className="mt-0.5 text-base font-bold text-[#0a2e24] dark:text-slate-50">
+                      {formatBidderCount(biz.bidCount || 0)}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-[#c8d4b4] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#0a2e24]">
+                      {biz.bidType || "Equity"} Round
+                    </span>
+                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#124034] tabular-nums">
+                      {formatINR(biz.totalBidAmountInr || 0)} Total Bids
+                    </span>
+                  </div>
+                </div>
+                <div className="p-5">
+                  {biz.recentBids && biz.recentBids.length > 0 ? (
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {biz.recentBids.map((bid) => (
+                        <div key={bid._id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
+                              {bid.investorName?.charAt(0)?.toUpperCase() || "I"}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-slate-950 dark:text-slate-100">
+                                {bid.investorName || "Investor"}
+                                {bid.organization ? (
+                                  <span className="ml-1.5 font-normal text-slate-500">({bid.organization})</span>
+                                ) : null}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {bid.investorType || "Investor"} · {bid.bidType || biz.bidType || "Equity"}
+                                {bid.equityPct && bid.equityPct > 0 ? ` · ${bid.equityPct}% equity` : ""}
+                                {bid.createdAt ? ` · ${new Date(bid.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs font-bold text-[#1d5744] tabular-nums">{formatINR(bid.amountInr)}</p>
+                            <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${bid.status === "invested" || bid.status === "accepted" ? "bg-emerald-100 text-[#124034]" : "bg-[#eef1e8] text-[#0a2e24]"}`}>
+                              {bid.status === "invested" || bid.status === "accepted" ? "Committed" : "Active Bid"}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-[#faf8f4] px-5 py-6 text-center dark:border-slate-800 dark:bg-slate-950/40">
+                      <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                        {(biz.bidCount || 0) > 0 ? `${formatBidderCount(biz.bidCount)} (${formatINR(biz.totalBidAmountInr || 0)})` : "No public bids yet"}
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        Be the first investor to place a {biz.bidType || "Equity"} bid on {biz.name}. Previous bidders &amp; the business owner automatically get email &amp; panel alerts on every new bid.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-4">
@@ -344,6 +433,87 @@ export default function BusinessDetailPage() {
                   </div>
                 </div>
               )}
+
+              {/* Investor Bidding Card */}
+              <div className="rounded-xl border border-[#c8d4b4] bg-[#faf8f4] p-4 text-xs dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-bold text-[#0a2e24] dark:text-slate-50">Investor Bidding</h3>
+                  <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getBidStatusMeta(biz.bidStatus).badgeClass}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${getBidStatusMeta(biz.bidStatus).dotClass}`} />
+                    {getBidStatusMeta(biz.bidStatus).label}
+                  </span>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-950">
+                  <div>
+                    <p className="text-[10px] text-slate-500">Total Bid Volume</p>
+                    <p className="text-sm font-bold text-[#0a2e24] dark:text-emerald-400">
+                      {formatCompactINR(biz.totalBidAmountInr || 0)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-slate-500">Participating</p>
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      {biz.bidCount || 0} {biz.bidCount === 1 ? "bid" : "bids"}
+                    </p>
+                  </div>
+                </div>
+                {(biz.askingAmountInr || 0) > 0 && (
+                  <div className="mt-2.5">
+                    <div className="flex justify-between text-[11px] text-slate-600">
+                      <span>Raised: <strong>{formatCompactINR(biz.fundingRaisedInr || 0)}</strong></span>
+                      <span>Ask: <strong>{formatCompactINR(biz.askingAmountInr)}</strong></span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                      <div
+                        className="h-full rounded-full bg-[#1d5744]"
+                        style={{
+                          width: `${Math.min(100, Math.round(((biz.fundingRaisedInr || 0) / (biz.askingAmountInr || 1)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+                <p className="mt-2 text-[10px] text-slate-500">
+                  {formatBidderCount(biz.bidCount || 0)} · Instrument: <strong>{biz.bidType || "Equity"}</strong>
+                </p>
+                <div className="mt-3">
+                  <PlaceBidModal
+                    businessId={biz._id}
+                    businessName={biz.name}
+                    businessSlug={biz.slug}
+                    stage={biz.lifecycleStage}
+                    bidType={biz.bidType || "Equity"}
+                    bidStatus={biz.bidStatus || "open"}
+                    bidCount={biz.bidCount || 0}
+                    totalBidAmountInr={biz.totalBidAmountInr || 0}
+                    minBidAmountInr={biz.minBidAmountInr || 10000}
+                    onBidSuccess={(stats) => {
+                      setBiz((prev) =>
+                        prev
+                          ? { ...prev, bidCount: stats.bidCount, totalBidAmountInr: stats.totalBidAmountInr }
+                          : prev
+                      );
+                      loadBiz();
+                    }}
+                  />
+                </div>
+                {biz.recentBids && biz.recentBids.length > 0 && (
+                  <div className="mt-3 border-t border-slate-200/80 pt-3">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">Recent Bids</p>
+                    <div className="space-y-1.5">
+                      {biz.recentBids.slice(0, 4).map((rb) => (
+                        <div key={rb._id} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 text-[11px] ring-1 ring-slate-100">
+                          <span className="truncate font-medium text-slate-800">
+                            {rb.investorName || "Investor"}
+                            <span className="ml-1 text-[10px] text-slate-400">({rb.bidType || "Equity"})</span>
+                          </span>
+                          <strong className="shrink-0 text-[#1d5744] tabular-nums">{formatCompactINR(rb.amountInr)}</strong>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

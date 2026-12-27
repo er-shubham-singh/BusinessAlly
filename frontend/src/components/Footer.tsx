@@ -13,6 +13,7 @@ export function Footer() {
     pathname?.startsWith("/auth/") ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/business-panel") ||
+    pathname?.startsWith("/investor-panel") ||
     pathname?.startsWith("/consultancy-panel") ||
     pathname?.startsWith("/client-panel") ||
     pathname?.startsWith("/chat")
@@ -38,6 +39,7 @@ export function Footer() {
             <p className="text-sm font-semibold text-[#0a2e24]">Marketplace</p>
             <div className="mt-3 flex flex-col gap-2 text-sm text-[#445c52]">
               <Link href="/businesses" className="transition hover:text-[#0a2e24]">Explore Business</Link>
+              <Link href="/investors" className="transition hover:text-[#0a2e24]">Explore Investors</Link>
               <Link href="/founders" className="transition hover:text-[#0a2e24]">Explore Founder</Link>
               <Link href="/co-founders" className="transition hover:text-[#0a2e24]">Find My Co-Founder</Link>
               <Link href="/consultancy" className="transition hover:text-[#0a2e24]">Explore Consultants</Link>
@@ -72,7 +74,8 @@ export function Footer() {
             <div className="mt-3 flex flex-col gap-2 text-sm text-[#445c52]">
               <Link href="/login" className="transition hover:text-[#0a2e24]">Sign In</Link>
               <Link href="/register" className="transition hover:text-[#0a2e24]">Create Account</Link>
-              <Link href="/business-panel" className="transition hover:text-[#0a2e24]">Startup Panel</Link>
+              <Link href="/business-panel" className="transition hover:text-[#0a2e24]">Business Panel</Link>
+              <Link href="/investor-panel" className="transition hover:text-[#0a2e24]">Investor Panel</Link>
               <Link href="/consultancy-panel" className="transition hover:text-[#0a2e24]">Consultants Dashboard</Link>
               <Link href="/admin" className="transition hover:text-[#0a2e24]">Admin Console</Link>
             </div>

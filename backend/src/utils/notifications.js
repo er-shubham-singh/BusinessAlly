@@ -1,8 +1,10 @@
 import { Notification } from "../models/System.js";
 import { User } from "../models/User.js";
+import { Bid } from "../models/Bid.js";
 import { emitToUser } from "../socket/index.js";
 import { sendTransactionalEmail } from "./mailer.js";
 import { sendPushToUser, sendBroadcastPush } from "./firebasePush.js";
+import { formatINR } from "./helpers.js";
 
 export async function createNotification({ userId, title, body, type = "system", linkUrl = "", meta = {} }) {
   if (!userId) return null;
@@ -38,7 +40,7 @@ export async function broadcastToAudience({
 
   let users = [];
   const isSelected = audienceTargets.includes("selected");
-  const isGuestOnly = audienceTargets.includes("guest") && !audienceTargets.some((t) => ["all", "business", "consultant", "client", "admin"].includes(t));
+  const isGuestOnly = audienceTargets.includes("guest") && !audienceTargets.some((t) => ["all", "business", "investor", "consultant", "client", "admin"].includes(t));
 
   if (isSelected) {
     users = userIds.length
@@ -47,7 +49,7 @@ export async function broadcastToAudience({
   } else if (!isGuestOnly) {
     const query = { isActive: true };
     if (!audienceTargets.includes("all")) {
-      const roles = audienceTargets.filter((t) => ["business", "consultant", "client", "admin"].includes(t));
+      const roles = audienceTargets.filter((t) => ["business", "investor", "consultant", "client", "admin"].includes(t));
       query.role = { $in: roles };
     }
     users = await User.find(query).select("_id email name role").lean();
@@ -129,4 +131,217 @@ export async function broadcastToAudience({
     push: pushResult,
     email: { sent: emailSent, failed: emailFailed },
   };
+}
+
+function isDeliverableEmail(email) {
+  const clean = String(email || "").trim().toLowerCase();
+  if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return false;
+  if (clean.endsWith(".local")) return false;
+  return true;
+}
+
+/**
+ * When a new bid is placed on a business:
+ * 1) Notify + EMAIL every other active bidder whether the new bid is HIGHER (outbid),
+ *    LOWER (still leading), or EQUAL (matched).
+ * 2) Notify + EMAIL the business's registered email (workEmail & owner email).
+ * 3) Send confirmation EMAIL to the new bidder.
+ */
+export async function notifyBusinessBiddersOnNewBid({ business, newBid, actorUserId }) {
+  if (!business?._id || !newBid) return;
+  const newAmount = Number(newBid.amountInr || 0);
+  if (newAmount <= 0) return;
+
+  const businessLink = business.slug ? `/businesses/${business.slug}` : "/businesses";
+  const newBidderEmail = String(newBid.investorEmail || "").trim().toLowerCase();
+  const bidTypeLabel = newBid.bidType || business.bidType || "Equity";
+
+  // 1) Fetch ALL other active bids on this same business (even offline/admin bids with investorEmail)
+  const otherBids = await Bid.find({
+    businessId: business._id,
+    _id: { $ne: newBid._id },
+    status: { $nin: ["declined", "withdrawn"] },
+  })
+    .select("investorUserId investorEmail amountInr investorName")
+    .lean();
+
+  // Deduplicate per bidder (by userId if present, else by email) keeping their highest previous bid
+  const linkedUserIds = [...new Set(otherBids.map((b) => (b.investorUserId ? String(b.investorUserId) : "")).filter(Boolean))];
+  const linkedUsers = linkedUserIds.length
+    ? await User.find({ _id: { $in: linkedUserIds } }).select("_id email name").lean()
+    : [];
+  const userEmailMap = new Map(linkedUsers.map((u) => [String(u._id), String(u.email || "").trim().toLowerCase()]));
+
+  const highestByKey = new Map();
+  for (const bid of otherBids) {
+    const uid = bid.investorUserId ? String(bid.investorUserId) : "";
+    const email = String(bid.investorEmail || userEmailMap.get(uid) || "").trim().toLowerCase();
+    // Skip the current actor placing the new bid
+    if (actorUserId && uid && uid === String(actorUserId)) continue;
+    if (newBidderEmail && email && email === newBidderEmail) continue;
+    const key = uid || email;
+    if (!key) continue;
+
+    const amt = Number(bid.amountInr || 0);
+    const prev = highestByKey.get(key);
+    if (!prev || amt > prev.amount) {
+      highestByKey.set(key, {
+        userId: bid.investorUserId || null,
+        email,
+        name: bid.investorName || "Investor",
+        amount: amt,
+      });
+    }
+  }
+
+  for (const { userId, email, name, amount: prevAmount } of highestByKey.values()) {
+    const diff = Math.abs(newAmount - prevAmount);
+    let title;
+    let body;
+    let comparison;
+    let badge;
+    let subject;
+
+    if (newAmount > prevAmount) {
+      comparison = "higher";
+      badge = "Higher Bid Alert";
+      title = `Higher bid on ${business.name}`;
+      subject = `Higher bid alert on ${business.name} — ${formatINR(newAmount)}`;
+      body = `Another investor just placed a ${formatINR(newAmount)} bid (${bidTypeLabel}) — ${formatINR(diff)} higher than your ${formatINR(prevAmount)} bid on ${business.name}.`;
+    } else if (newAmount < prevAmount) {
+      comparison = "lower";
+      badge = "New Competing Bid";
+      title = `New lower bid on ${business.name}`;
+      subject = `New bid placed on ${business.name} (your bid still leads)`;
+      body = `Another investor placed a ${formatINR(newAmount)} bid (${formatINR(diff)} below your ${formatINR(prevAmount)} bid) on ${business.name}. Your bid is still higher!`;
+    } else {
+      comparison = "equal";
+      badge = "Matched Bid Alert";
+      title = `Matched bid on ${business.name}`;
+      subject = `Someone matched your bid on ${business.name} — ${formatINR(newAmount)}`;
+      body = `Another investor just matched your ${formatINR(prevAmount)} bid on ${business.name}.`;
+    }
+
+    // In-App Panel + Firebase Mobile/Web Push (for registered users)
+    if (userId) {
+      createNotification({
+        userId,
+        type: comparison === "higher" ? "outbid" : "bid_competing",
+        title,
+        body,
+        linkUrl: businessLink,
+        meta: {
+          comparison,
+          newAmount,
+          yourAmount: prevAmount,
+          difference: diff,
+          businessId: String(business._id),
+          bidId: String(newBid._id),
+          tag: `bid-comp-${business._id}`,
+        },
+      }).catch(() => {});
+    }
+
+    // Transactional EMAIL to previous bidder (guaranteed delivery)
+    if (isDeliverableEmail(email)) {
+      sendTransactionalEmail({
+        to: email,
+        subject,
+        badge,
+        heading: title,
+        intro: `Hi ${name}, ${body}`,
+        details: [
+          { label: "Business", value: business.name },
+          { label: "Your Previous Bid", value: formatINR(prevAmount) },
+          { label: "New Competing Bid", value: formatINR(newAmount) },
+          { label: "Bid Type", value: bidTypeLabel },
+          ...(diff > 0 ? [{ label: "Difference", value: formatINR(diff) }] : []),
+        ],
+        ctaText: "View Business & Update Bid",
+        ctaUrl: businessLink,
+        category: "bid",
+        respectUnsubscribe: false,
+      }).catch(() => {});
+    }
+  }
+
+  // 2) Notify + EMAIL the business's registered email(s) (business.workEmail & owner.email)
+  let owner = null;
+  if (business.ownerId) {
+    owner = await User.findById(business.ownerId).select("_id name email").lean();
+  }
+
+  if (business.ownerId && (!actorUserId || String(business.ownerId) !== String(actorUserId))) {
+    createNotification({
+      userId: business.ownerId,
+      type: "bid",
+      title: `New bid received on ${business.name}`,
+      body: `${newBid.investorName || "An investor"} placed a ${bidTypeLabel} bid of ${formatINR(newAmount)} on your business.`,
+      linkUrl: "/business-panel/bids",
+      meta: {
+        newAmount,
+        bidType: bidTypeLabel,
+        businessId: String(business._id),
+        bidId: String(newBid._id),
+        tag: `biz-bid-${business._id}`,
+      },
+    }).catch(() => {});
+  }
+
+  const businessEmails = new Set();
+  if (isDeliverableEmail(business.workEmail)) {
+    businessEmails.add(String(business.workEmail).trim().toLowerCase());
+  }
+  if (owner && isDeliverableEmail(owner.email)) {
+    businessEmails.add(String(owner.email).trim().toLowerCase());
+  }
+  // Never spam the business if the owner placed a test bid with their own email
+  if (newBidderEmail && businessEmails.size > 1) {
+    businessEmails.delete(newBidderEmail);
+  }
+
+  for (const recipientEmail of businessEmails) {
+    sendTransactionalEmail({
+      to: recipientEmail,
+      subject: `New bid on ${business.name}: ${formatINR(newAmount)} (${bidTypeLabel})`,
+      badge: "New Investor Bid",
+      heading: `You received a new bid on ${business.name}`,
+      intro: `${newBid.investorName || "An investor"}${newBid.organization ? ` (${newBid.organization})` : ""} placed a ${bidTypeLabel} bid of ${formatINR(newAmount)} on your listed business.`,
+      details: [
+        { label: "Business", value: business.name },
+        { label: "Investor Name", value: newBid.investorName || "Investor" },
+        { label: "Investor Type", value: newBid.investorType || "Angel Investor" },
+        { label: "Bid Amount", value: formatINR(newAmount) },
+        { label: "Bid Type", value: bidTypeLabel },
+        ...(newBid.equityPct > 0 ? [{ label: "Equity Offered", value: `${newBid.equityPct}%` }] : []),
+        ...(newBid.message ? [{ label: "Investor Note", value: newBid.message }] : []),
+      ],
+      ctaText: "Review Incoming Bids",
+      ctaUrl: "/business-panel/bids",
+      category: "bid",
+      respectUnsubscribe: false,
+    }).catch(() => {});
+  }
+
+  // 3) Send confirmation EMAIL to the new bidder
+  if (isDeliverableEmail(newBidderEmail)) {
+    sendTransactionalEmail({
+      to: newBidderEmail,
+      subject: `Bid confirmed: ${formatINR(newAmount)} on ${business.name}`,
+      badge: "Bid Confirmation",
+      heading: `Your bid on ${business.name} is placed`,
+      intro: `We have recorded your ${bidTypeLabel} bid of ${formatINR(newAmount)} and notified ${business.name}. You'll receive instant email & panel alerts if another investor places a competing bid or when the business responds.`,
+      details: [
+        { label: "Business", value: business.name },
+        { label: "Your Bid Amount", value: formatINR(newAmount) },
+        { label: "Bid Type", value: bidTypeLabel },
+        ...(newBid.equityPct > 0 ? [{ label: "Equity %", value: `${newBid.equityPct}%` }] : []),
+        { label: "Status", value: String(newBid.status || "pending").toUpperCase() },
+      ],
+      ctaText: "Track in Investor Panel",
+      ctaUrl: "/investor-panel?tab=investments",
+      category: "bid",
+      respectUnsubscribe: false,
+    }).catch(() => {});
+  }
 }

@@ -7,6 +7,7 @@ import {
   Building2,
   Check,
   CheckCircle2,
+  CircleDollarSign,
   Globe2,
   Mail,
   RefreshCw,
@@ -30,6 +31,7 @@ interface SubStats {
   totalDevices: number;
   guestDevices: number;
   businessDevices: number;
+  investorDevices?: number;
   consultantDevices: number;
   clientDevices: number;
   mobileDevices: number;
@@ -60,6 +62,7 @@ function Inner() {
     totalDevices: 0,
     guestDevices: 0,
     businessDevices: 0,
+    investorDevices: 0,
     consultantDevices: 0,
     clientDevices: 0,
     mobileDevices: 0,
@@ -154,6 +157,7 @@ function Inner() {
   const CATEGORIES = [
     { id: "all", label: "All (+ Guests)", icon: Globe2 },
     { id: "business", label: "Businesses", icon: Building2 },
+    { id: "investor", label: "Investors", icon: CircleDollarSign },
     { id: "consultant", label: "Consultants", icon: Briefcase },
     { id: "client", label: "Users / Clients", icon: UserCheck },
     { id: "guest", label: "Guests Only", icon: Smartphone },

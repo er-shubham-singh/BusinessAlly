@@ -9,6 +9,7 @@ import {
   Briefcase,
   CalendarDays,
   ChevronDown,
+  CircleDollarSign,
   ExternalLink,
   Gift,
   LogIn,
@@ -95,6 +96,7 @@ export function Header() {
     pathname?.startsWith("/auth/") ||
     pathname?.startsWith("/admin") ||
     pathname?.startsWith("/business-panel") ||
+    pathname?.startsWith("/investor-panel") ||
     pathname?.startsWith("/consultancy-panel") ||
     pathname?.startsWith("/client-panel") ||
     pathname?.startsWith("/chat")
@@ -130,11 +132,13 @@ export function Header() {
   const workspaceLabel = user
     ? user.role === "admin"
       ? "Admin Console"
-      : user.role === "consultant"
-        ? "Consultant Panel"
-        : user.role === "client"
-          ? "User Panel"
-          : "Startup Workspace"
+      : user.role === "investor"
+        ? "Investor Panel"
+        : user.role === "consultant"
+          ? "Consultant Panel"
+          : user.role === "client"
+            ? "User Panel"
+            : "Business Workspace"
     : "Explore Workspace";
 
   const showBanner = !bannerDismissed && pathname === "/";
@@ -215,6 +219,7 @@ export function Header() {
                   </p>
                   {[
                     { href: "/businesses", label: "Explore Business", icon: Rocket },
+                    { href: "/investors", label: "Explore Investors", icon: CircleDollarSign },
                     { href: "/consultancy", label: "Explore Consultants", icon: Sparkles },
                     { href: "/founders", label: "Explore Founder", icon: User },
                     { href: "/courses", label: "Courses & Syllabus", icon: BookOpen },
@@ -324,7 +329,8 @@ export function Header() {
                       Switch Workspace
                     </p>
                     {[
-                      { href: "/business-panel", title: "Business Owner Panel", sub: "Businesses, products & services", icon: Rocket },
+                      { href: "/business-panel", title: "Business Owner Panel", sub: "Businesses, bids & services", icon: Rocket },
+                      { href: "/investor-panel", title: "Investor Panel", sub: "Portfolio, bids & analytics", icon: CircleDollarSign },
                       { href: "/consultancy", title: "Explore Consultants", sub: "Experts & hourly booking", icon: Sparkles },
                       { href: "/consultancy-panel", title: "Consultants Dashboard", sub: "Slots, earnings & payouts", icon: Briefcase },
                       { href: "/client-panel", title: "User Panel (Bookings)", sub: "Meetings, links & chat", icon: User },

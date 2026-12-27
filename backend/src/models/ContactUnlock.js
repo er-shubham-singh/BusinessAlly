@@ -5,7 +5,7 @@ const contactUnlockSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     targetType: {
       type: String,
-      enum: ["business", "consultant", "founder", "cofounder", "user"],
+      enum: ["business", "investor", "consultant", "founder", "cofounder", "user"],
       required: true,
     },
     targetId: { type: String, required: true },

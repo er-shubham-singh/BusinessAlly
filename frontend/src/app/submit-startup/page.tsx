@@ -5,12 +5,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
   ExternalLink,
   Lock,
   Plus,
   Rocket,
   ShieldCheck,
   Trash2,
+  X,
 } from "lucide-react";
 import { INDUSTRIES, LIFECYCLE_STAGES } from "@/lib/constants";
 import { validateCompanyEmail } from "@/lib/validateCompanyEmail";
@@ -21,6 +24,9 @@ import { BrandLoader } from "@/components/SharedBits";
 import { BusinessThumbnailField } from "@/components/BusinessThumbnailField";
 import { TeamAndTagsFields, type TeamMemberInput } from "@/components/TeamAndTagsFields";
 import { BusinessListingPaymentModal } from "@/components/BusinessListingPaymentModal";
+import { AdminReviewCommentBox } from "@/components/AdminReviewCommentBox";
+import { BusinessChangesDiff, type FieldChange } from "@/components/BusinessChangesDiff";
+import { FirebaseAuthButton } from "@/components/FirebaseAuthButton";
 
 interface ProductRow {
   name: string;
@@ -79,6 +85,11 @@ interface LoadedBusiness {
   };
   tractionHighlights?: string[];
   status?: string;
+  reviewStatus?: string;
+  hasPendingEdit?: boolean;
+  changedFields?: FieldChange[];
+  pendingChanges?: Record<string, unknown> | null;
+  submittedForReviewAt?: string;
   adminComment?: string;
   flaggedFields?: string[];
 }
@@ -155,6 +166,9 @@ function SubmitStartupInner() {
   const [couponCode, setCouponCode] = useState("");
   const [payBusiness, setPayBusiness] = useState<{ _id: string; name: string } | null>(null);
   const [listingFeeInr, setListingFeeInr] = useState(3000);
+  const [deciding, setDeciding] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -273,9 +287,20 @@ function SubmitStartupInner() {
           </span>
           <h1 className="mt-5 text-2xl font-semibold text-slate-950">Sign in to List Your Business</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
-            Log in with your Business account to publish your company profile, products &amp; services catalog, leadership team, and media.
+            Log in with Google (Firebase) or your Business account to publish your company profile, products &amp; services catalog, leadership team, and media.
           </p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <FirebaseAuthButton
+            label="Continue with Google"
+            role="business"
+            nextPath={nextUrl}
+            className="mt-5 text-left"
+          />
+          <div className="my-4 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" />
+            <span>Or email</span>
+            <span className="h-px flex-1 bg-slate-200" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             <Link
               href={`/login?mode=business&next=${encodeURIComponent(nextUrl)}`}
               className="vuronix-gradient-btn inline-flex h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold text-white"
@@ -464,6 +489,87 @@ function SubmitStartupInner() {
       </section>
 
       <section className="mx-auto max-w-4xl space-y-6 px-5 py-10 md:px-8">
+        {/* Admin Review Controls + Diff + Feedback Box (matches investorBuddy full-page edit approval studio) */}
+        {editingBiz && user.role === "admin" && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/admin/approvals"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  <ArrowLeft size={13} /> Back to Approvals
+                </Link>
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 uppercase">
+                  {editingBiz.hasPendingEdit ? "Edited · Needs Re-Approval" : editingBiz.status || "pending"}
+                </span>
+                <span className="text-[11px] text-slate-500">
+                  Actions notify owner on Panel · Mobile Push · Email
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={deciding}
+                  onClick={async () => {
+                    setDeciding(true);
+                    try {
+                      await apiFetch(`/admin/approvals/${editingBiz._id}/decision`, {
+                        method: "POST",
+                        body: JSON.stringify({ decision: "approve" }),
+                      });
+                      toast("Approved & published! Owner notified on Panel, Mobile Push & Email.", "success");
+                      refreshCounts();
+                      router.push("/admin/approvals");
+                    } catch (err) {
+                      toast((err as ApiError).message || "Unable to approve.", "error");
+                    } finally {
+                      setDeciding(false);
+                    }
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  <CheckCircle2 size={14} /> {deciding ? "Approving..." : "Approve & Publish"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deciding}
+                  onClick={() => {
+                    setRejectReason("");
+                    setRejectOpen(true);
+                  }}
+                  className="h-9 rounded-xl border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+
+            {(editingBiz.hasPendingEdit || (editingBiz.changedFields && editingBiz.changedFields.length > 0)) && (
+              <BusinessChangesDiff
+                changes={
+                  editingBiz.changedFields && editingBiz.changedFields.length > 0
+                    ? editingBiz.changedFields
+                    : Object.entries(editingBiz.pendingChanges || {}).map(([field, newValue]) => ({
+                        field,
+                        label: field,
+                        oldValue: "(Previous)",
+                        newValue,
+                      }))
+                }
+                submittedAt={editingBiz.submittedForReviewAt}
+              />
+            )}
+
+            <AdminReviewCommentBox
+              business={editingBiz}
+              onSent={() => {
+                router.push("/admin/approvals");
+              }}
+            />
+          </div>
+        )}
+
         {/* Admin Feedback Banner when editing */}
         {editingBiz && editingBiz.adminComment && user.role !== "admin" && (
           <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-5 text-sm text-rose-900">
@@ -954,6 +1060,58 @@ function SubmitStartupInner() {
           router.push("/business-panel");
         }}
       />
+
+      {rejectOpen && editingBiz && (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-950">Reject Listing: {editingBiz.name}</h3>
+                <p className="mt-0.5 text-xs text-slate-500">Owner will be notified on Panel, Mobile Push &amp; Email.</p>
+              </div>
+              <button type="button" onClick={() => setRejectOpen(false)} className="rounded-full border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100">
+                <X size={15} />
+              </button>
+            </div>
+            <textarea
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="Reason for rejection (optional)..."
+              className="mt-4 w-full rounded-xl border border-slate-200 p-3 text-xs outline-none focus:border-red-400"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectOpen(false)} className="h-9 rounded-lg border border-slate-300 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deciding}
+                onClick={async () => {
+                  setDeciding(true);
+                  try {
+                    await apiFetch(`/admin/approvals/${editingBiz._id}/decision`, {
+                      method: "POST",
+                      body: JSON.stringify({ decision: "reject", comment: rejectReason.trim() }),
+                    });
+                    toast("Rejected! Owner notified on Panel, Mobile Push & Email.", "success");
+                    setRejectOpen(false);
+                    refreshCounts();
+                    router.push("/admin/approvals");
+                  } catch (err) {
+                    toast((err as ApiError).message || "Unable to reject.", "error");
+                  } finally {
+                    setDeciding(false);
+                  }
+                }}
+                className="h-9 rounded-lg bg-red-600 px-4 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deciding ? "Rejecting..." : "Reject & Notify Owner"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

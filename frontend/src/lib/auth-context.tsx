@@ -3,13 +3,15 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiFetch } from "./api";
 import { disconnectSocket, getSocket } from "./socket";
+import { signOutFirebase } from "./firebase";
 
 export interface AuthUser {
   _id: string;
   name: string;
   email: string;
-  role: "business" | "consultant" | "client" | "admin";
+  role: "business" | "investor" | "consultant" | "client" | "admin";
   phone?: string;
+  whatsappNumber?: string;
   companyName?: string;
   title?: string;
   bio?: string;
@@ -21,6 +23,7 @@ export interface AuthUser {
   credits: number;
   projectSlots: number;
   profileCompletion: number;
+  missingProfileFields?: { key: string; label: string }[];
   savedBusinesses?: string[];
 }
 
@@ -78,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = async () => {
+    await signOutFirebase();
     try {
       await apiFetch("/auth/logout", { method: "POST" });
     } catch {

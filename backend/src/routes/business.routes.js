@@ -5,15 +5,16 @@ import { User } from "../models/User.js";
 import { Founder } from "../models/Founder.js";
 import { Coupon } from "../models/System.js";
 import { Payment } from "../models/Payment.js";
-import { BUSINESS_LISTING_FEE_INR } from "../config/constants.js";
+import { BUSINESS_LISTING_FEE_INR, BID_TYPES, BID_STATUSES, INVESTOR_TYPES } from "../config/constants.js";
 import { requireAuth, optionalAuth, requireRole } from "../middleware/auth.js";
 import { asyncHandler, AppError } from "../middleware/errorHandler.js";
 import { validateCompanyEmail } from "../utils/validateCompanyEmail.js";
 import { slugify } from "../utils/helpers.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
-import { createNotification } from "../utils/notifications.js";
+import { createNotification, notifyBusinessBiddersOnNewBid } from "../utils/notifications.js";
 import { invalidateCountsCache } from "../utils/countsCache.js";
 import { computeBusinessChanges } from "../utils/businessDiff.js";
+import { attachLiveBidFallback, buildPortfolioSummary, syncBusinessBidStats } from "../utils/bidStats.js";
 
 const router = express.Router();
 
@@ -79,7 +80,8 @@ router.get(
       Business.find(filter).sort(sortObj).skip((p - 1) * lim).limit(lim).lean(),
     ]);
 
-    const items = await attachContactFlags(rawItems);
+    const itemsWithBids = await attachLiveBidFallback(rawItems);
+    const items = await attachContactFlags(itemsWithBids);
     res.json({
       success: true,
       items,
@@ -104,11 +106,17 @@ function sanitizeBusinessPayload(body = {}) {
   if (out.shortDescription !== undefined) out.shortDescription = out.shortDescription.slice(0, 280);
   if (out.workEmail !== undefined) out.workEmail = out.workEmail.toLowerCase();
 
-  for (const k of ["foundedYear", "revenueInr", "valuationInr", "askingAmountInr", "equityOfferedPct"]) {
+  for (const k of ["foundedYear", "revenueInr", "valuationInr", "askingAmountInr", "equityOfferedPct", "minBidAmountInr"]) {
     if (body[k] !== undefined) {
       const n = Number(body[k]);
       out[k] = Number.isFinite(n) && n >= 0 ? n : 0;
     }
+  }
+  if (body.bidType !== undefined && BID_TYPES.includes(body.bidType)) {
+    out.bidType = body.bidType;
+  }
+  if (body.bidStatus !== undefined && BID_STATUSES.includes(body.bidStatus)) {
+    out.bidStatus = body.bidStatus;
   }
 
   if (Array.isArray(body.products)) {
@@ -206,11 +214,70 @@ router.get(
   "/bids/mine",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const bids = await Bid.find({ investorUserId: req.user._id })
-      .populate("businessId", "name slug industry lifecycleStage fundingRound coverImage valuationInr")
+    const bids = await Bid.find({
+      $or: [
+        { investorUserId: req.user._id },
+        ...(req.user.email ? [{ investorEmail: req.user.email.toLowerCase() }] : []),
+      ],
+    })
+      .populate("businessId", "name slug industry lifecycleStage fundingRound coverImage valuationInr askingAmountInr fundingRaisedInr bidCount totalBidAmountInr bidType bidStatus minBidAmountInr")
       .sort({ createdAt: -1 })
       .lean();
-    res.json({ success: true, items: bids });
+    res.json({ success: true, items: bids, summary: buildPortfolioSummary(bids) });
+  })
+);
+
+// Public bid summary & recent bids for a business
+router.get(
+  "/:id/bids",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const business = await Business.findById(req.params.id).select(
+      "name slug status bidStatus bidType bidCount totalBidAmountInr minBidAmountInr adminBidAdjustCount adminBidAdjustAmountInr"
+    );
+    if (!business) throw new AppError(404, "NOT_FOUND", "Business not found.");
+    const isAdmin = req.user && req.user.role === "admin";
+    if (business.status !== "approved" && !isAdmin) {
+      throw new AppError(404, "NOT_FOUND", "Business not found.");
+    }
+
+    const bids = await Bid.find({
+      businessId: business._id,
+      ...(isAdmin ? {} : { status: { $nin: ["declined", "withdrawn"] } }),
+    })
+      .sort({ createdAt: -1 })
+      .limit(isAdmin ? 100 : 20)
+      .select(
+        isAdmin
+          ? "investorName investorEmail investorType organization location amountInr equityPct bidType status source message createdAt investedAt"
+          : "investorName investorType organization amountInr equityPct bidType status source createdAt"
+      )
+      .lean();
+
+    const liveAgg = await Bid.aggregate([
+      { $match: { businessId: business._id, status: { $nin: ["declined", "withdrawn"] } } },
+      { $group: { _id: null, count: { $sum: 1 }, total: { $sum: "$amountInr" } } },
+    ]);
+    const liveBidCount = liveAgg[0]?.count || 0;
+    const liveBidAmountInr = liveAgg[0]?.total || 0;
+    const adminBidAdjustCount = Math.max(0, Number(business.adminBidAdjustCount || 0));
+    const adminBidAdjustAmountInr = Math.max(0, Number(business.adminBidAdjustAmountInr || 0));
+
+    res.json({
+      success: true,
+      summary: {
+        bidCount: adminBidAdjustCount + liveBidCount,
+        totalBidAmountInr: adminBidAdjustAmountInr + liveBidAmountInr,
+        liveBidCount,
+        liveBidAmountInr,
+        adminBidAdjustCount,
+        adminBidAdjustAmountInr,
+        bidType: business.bidType || "Equity",
+        bidStatus: business.bidStatus || "open",
+        minBidAmountInr: business.minBidAmountInr || 10000,
+      },
+      bids,
+    });
   })
 );
 
@@ -231,32 +298,66 @@ router.post(
   })
 );
 
-// Place inquiry / interest
+// Place investment bid / interest (investor accounts only, mirrors investorBuddy)
 router.post(
   "/:id/bids",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const business = await Business.findById(req.params.id);
-    if (!business) throw new AppError(404, "NOT_FOUND", "Business not found.");
-    const { amountInr, equityPct = 0, message = "" } = req.body || {};
-    if (!amountInr || Number(amountInr) <= 0) {
-      throw new AppError(400, "INVALID_AMOUNT", "Please provide a valid investment amount in INR.");
+    if (req.user.role !== "investor" && req.user.role !== "admin") {
+      throw new AppError(403, "INVESTOR_REQUIRED", "Only investor accounts can place a bid. Please sign in with an investor account.");
     }
+    const business = await Business.findById(req.params.id);
+    if (!business || business.status !== "approved") {
+      throw new AppError(404, "NOT_FOUND", "Business not found or not yet published.");
+    }
+    if (business.bidStatus === "closed") {
+      throw new AppError(400, "BIDDING_CLOSED", "Bidding is currently closed for this business.");
+    }
+
+    const body = req.body || {};
+    const amountInr = Number(body.amountInr ?? body.ticketAmount ?? body.bidAmount ?? 0);
+    if (!Number.isFinite(amountInr) || amountInr <= 0) {
+      throw new AppError(400, "INVALID_AMOUNT", "Please provide a valid bid amount greater than ₹0.");
+    }
+
+    const bidType = BID_TYPES.includes(body.bidType) ? body.bidType : business.bidType || "Equity";
+    const investorType = INVESTOR_TYPES.includes(body.investorType) ? body.investorType : "Angel Investor";
+    const commitDirect = Boolean(body.commitDirect);
+
     const bid = await Bid.create({
       businessId: business._id,
       investorUserId: req.user._id,
-      amountInr: Number(amountInr),
-      equityPct: Number(equityPct),
-      message,
+      investorName: String(body.investorName || req.user.name).trim(),
+      investorEmail: String(body.investorEmail || req.user.email).trim().toLowerCase(),
+      investorType,
+      organization: String(body.organization || req.user.companyName || "").trim(),
+      location: String(body.location || req.user.city || "").trim(),
+      amountInr,
+      equityPct: Math.max(0, Number(body.equityPct ?? body.equityPercent ?? 0)),
+      bidType,
+      stageInterest: String(body.stageInterest || business.lifecycleStage || "").trim(),
+      message: String(body.message || "").trim(),
+      requestDataRoom: body.requestDataRoom !== false,
+      source: "investor",
+      status: commitDirect ? "invested" : "pending",
+      investedAt: commitDirect ? new Date() : null,
     });
-    await createNotification({
-      userId: business.ownerId,
-      title: `New investment bid on ${business.name}`,
-      body: `${req.user.name} submitted an offer of ₹${Number(amountInr).toLocaleString("en-IN")}.`,
-      type: "bid",
-      linkUrl: "/business-panel/bids",
+
+    if (commitDirect && amountInr > 0) {
+      await Business.updateOne({ _id: business._id }, { $inc: { fundingRaisedInr: amountInr } });
+    }
+    const bidStats = await syncBusinessBidStats(business._id);
+
+    notifyBusinessBiddersOnNewBid({ business, newBid: bid, actorUserId: req.user._id }).catch(() => {});
+
+    res.status(201).json({
+      success: true,
+      bid,
+      bidStats,
+      message: commitDirect
+        ? "Bid confirmed and added to your portfolio."
+        : "Your bid has been placed successfully!",
     });
-    res.status(201).json({ success: true, bid });
   })
 );
 
@@ -492,6 +593,8 @@ router.put(
     const requestedStatus = req.body?.status;
 
     if (req.user.role === "admin" || business.status !== "approved") {
+      const prevStatus = business.status;
+      const changes = req.user.role === "admin" ? computeBusinessChanges(business, sanitized) : [];
       Object.assign(business, sanitized);
       if (requestedStatus && ["draft", "pending"].includes(requestedStatus) && req.user.role !== "admin") {
         business.status = requestedStatus;
@@ -501,7 +604,16 @@ router.put(
         }
       } else if (req.user.role === "admin" && ["draft", "pending", "approved", "rejected"].includes(requestedStatus)) {
         business.status = requestedStatus;
-        if (requestedStatus === "approved") business.approvedAt = business.approvedAt || new Date();
+        if (requestedStatus === "approved") {
+          business.approvedAt = business.approvedAt || new Date();
+          business.reviewStatus = "approved";
+          business.hasPendingEdit = false;
+          business.pendingChanges = null;
+          business.changedFields = [];
+          business.flaggedFields = [];
+        } else if (requestedStatus === "rejected") {
+          business.reviewStatus = "rejected";
+        }
       } else if (business.status === "rejected" && req.user.role !== "admin") {
         // Resubmitting after feedback puts it back into pending review
         business.status = "pending";
@@ -510,7 +622,47 @@ router.put(
       }
       await business.save();
       invalidateCountsCache();
-      return res.json({ success: true, business, message: "Business updated." });
+
+      // Notify business owner on Panel + Mobile Push + Email when Admin updates their business
+      if (req.user.role === "admin" && business.ownerId && (changes.length > 0 || business.status !== prevStatus)) {
+        const owner = await User.findById(business.ownerId).select("_id name email").lean();
+        if (owner) {
+          const changedLabels = changes.map((c) => c.label).join(", ");
+          const bodyText = changedLabels
+            ? `Admin updated ${changedLabels} on your listing. Status: ${business.status.toUpperCase()}.`
+            : `Admin updated your business listing status to ${business.status.toUpperCase()}.`;
+          await createNotification({
+            userId: owner._id,
+            title: `Listing updated by Admin: ${business.name}`,
+            body: bodyText,
+            type: "approval",
+            linkUrl: "/business-panel",
+            meta: { businessId: String(business._id), changedCount: changes.length, tag: `biz-edit-${business._id}` },
+          }).catch(() => {});
+          sendTransactionalEmail({
+            to: owner.email,
+            subject: `Your listing "${business.name}" was updated — BusinessAlly`,
+            badge: "Listing Updated",
+            heading: `Admin updated ${business.name}`,
+            intro: bodyText,
+            details: [
+              { label: "Business", value: business.name },
+              { label: "Status", value: business.status.toUpperCase() },
+              ...(changedLabels ? [{ label: "Updated Fields", value: changedLabels }] : []),
+            ],
+            ctaText: "View in Business Panel",
+            ctaUrl: "/business-panel",
+            category: "approval",
+            respectUnsubscribe: false,
+          }).catch(() => {});
+        }
+      }
+
+      return res.json({
+        success: true,
+        business,
+        message: req.user.role === "admin" ? "Business updated & owner notified." : "Business updated.",
+      });
     }
 
     // Store field-level Before -> After diff for admin re-approval without breaking live listing
@@ -559,7 +711,17 @@ router.get(
       throw new AppError(404, "NOT_FOUND", "Business listing is not publicly available.");
     }
     Business.updateOne({ _id: b._id }, { $inc: { viewCount: 1 } }).catch(() => {});
-    const [decorated] = await attachContactFlags([b]);
+    const [bWithBids] = await attachLiveBidFallback([b]);
+    const [decorated] = await attachContactFlags([bWithBids]);
+    const recentBids = await Bid.find({
+      businessId: b._id,
+      status: { $nin: ["declined", "withdrawn"] },
+    })
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .select("investorName investorType organization amountInr equityPct bidType status source createdAt")
+      .lean();
+    decorated.recentBids = recentBids;
     const relatedRaw = await Business.find({
       status: "approved",
       industry: b.industry,
@@ -567,7 +729,8 @@ router.get(
     })
       .limit(3)
       .lean();
-    const related = await attachContactFlags(relatedRaw);
+    const relatedWithBids = await attachLiveBidFallback(relatedRaw);
+    const related = await attachContactFlags(relatedWithBids);
     res.json({ success: true, business: decorated, related });
   })
 );

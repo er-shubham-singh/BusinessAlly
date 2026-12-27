@@ -23,6 +23,12 @@ interface Biz {
   revenueInr: number;
   valuationInr: number;
   askingAmountInr: number;
+  fundingRaisedInr?: number;
+  bidCount?: number;
+  totalBidAmountInr?: number;
+  bidStatus?: string;
+  bidType?: string;
+  minBidAmountInr?: number;
   viewCount: number;
   hasEmail?: boolean;
   canChat?: boolean;

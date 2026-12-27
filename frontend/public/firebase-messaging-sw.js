@@ -12,6 +12,14 @@ const firebaseConfig = {
   appId: params.get("appId") || "",
 };
 
+self.addEventListener("install", () => {
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
 if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagingSenderId) {
   firebase.initializeApp(firebaseConfig);
   const messaging = firebase.messaging();
@@ -27,8 +35,11 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
 
     self.registration.showNotification(title, {
       body,
+      icon: "/icon.svg",
+      badge: "/icon.svg",
       tag,
       renotify: true,
+      requireInteraction: false,
       vibrate: [180, 90, 180],
       data: { link },
     });

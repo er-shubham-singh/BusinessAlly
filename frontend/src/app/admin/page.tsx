@@ -15,6 +15,8 @@ interface Analytics {
     businessCount?: number;
     businessesCount: number;
     pendingApprovals: number;
+    investorsCount?: number;
+    activeBidsCount?: number;
     consultantsCount: number;
     coursesCount: number;
     eventsCount: number;
@@ -43,6 +45,8 @@ function AdminOverview() {
     { label: "Pending Approvals", value: k?.pendingApprovals || 0 },
     { label: "Registered Users", value: k?.usersCount || 0 },
     { label: "Live Businesses", value: k?.businessesCount || 0 },
+    { label: "Investors Network", value: k?.investorsCount || 0 },
+    { label: "Active Bids", value: k?.activeBidsCount || 0 },
     { label: "Consultants", value: k?.consultantsCount || 0 },
     { label: "Pending Payouts", value: k?.pendingPayouts || 0 },
   ];
@@ -55,6 +59,12 @@ function AdminOverview() {
           <p className="text-xs text-slate-500">Executive platform metrics, approvals, escrow ledger &amp; publishing.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/investors"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#c8d4b4] bg-white px-3.5 text-xs font-semibold text-[#0a2e24] hover:bg-[#eef1e8]"
+          >
+            Investors ({k?.investorsCount || 0})
+          </Link>
           <Link
             href="/admin/coupons"
             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#c8d4b4] bg-[#eef1e8] px-3.5 text-xs font-semibold text-[#0a2e24] hover:bg-[#dce4c9]"

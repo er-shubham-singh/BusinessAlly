@@ -68,8 +68,8 @@ export function PushPermissionPrompt() {
       setVisible(false);
       toast(
         token
-          ? "Instant device notifications enabled — even when BusinessAlly is closed!"
-          : "Browser alerts enabled! Add NEXT_PUBLIC_FIREBASE_* keys in frontend/.env.local for background mobile bar pushes.",
+          ? "Laptop & mobile bar notifications enabled — even when BusinessAlly is closed!"
+          : "Laptop & mobile notification tray alerts enabled! Add NEXT_PUBLIC_FIREBASE_VAPID_KEY for closed-tab background pushes.",
         "success",
         { title: "Notifications Enabled" }
       );

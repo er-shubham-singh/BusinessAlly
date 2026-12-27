@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
+  CircleDollarSign,
   Eye,
   EyeOff,
   Lock,
@@ -22,8 +23,9 @@ import { useUI } from "@/lib/ui-context";
 import { validateCompanyEmail } from "@/lib/validateCompanyEmail";
 import { getPanelPathForRole } from "@/lib/format";
 import { BrandLoader } from "@/components/SharedBits";
+import { FirebaseAuthButton } from "@/components/FirebaseAuthButton";
 
-type RoleMode = "business" | "consultant" | "client";
+type RoleMode = "business" | "investor" | "consultant" | "client";
 
 function RegisterInner() {
   const sp = useSearchParams();
@@ -32,8 +34,15 @@ function RegisterInner() {
   const { toast } = useUI();
 
   const modeParam = sp.get("mode");
+  const nextPath = sp.get("next") || "";
   const initialMode: RoleMode =
-    modeParam === "client" ? "client" : modeParam === "consultant" ? "consultant" : "business";
+    modeParam === "investor"
+      ? "investor"
+      : modeParam === "client"
+        ? "client"
+        : modeParam === "consultant"
+          ? "consultant"
+          : "business";
 
   const [accountType, setAccountType] = useState<RoleMode>(initialMode);
   const [name, setName] = useState("");
@@ -43,6 +52,7 @@ function RegisterInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  const isInvestorMode = accountType === "investor";
   const isConsultancyMode = accountType === "consultant";
   const isClientMode = accountType === "client";
   const trimmed = identifier.trim();
@@ -82,7 +92,7 @@ function RegisterInner() {
       });
       setSession(res.token, res.user);
       toast("Your account is ready! (+25 Free Credits)", "success", { title: "Account created" });
-      router.push(getPanelPathForRole(res.user.role));
+      router.push(nextPath || getPanelPathForRole(res.user.role));
     } catch (err) {
       toast((err as ApiError).message || "Unable to create account", "error", { title: "Registration failed" });
     } finally {
@@ -110,22 +120,25 @@ function RegisterInner() {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Create account</h1>
                 <p className="mt-1 text-sm text-slate-500">
-                  {isConsultancyMode
-                    ? "Sign up to list your expertise & hourly fee."
-                    : isClientMode
-                      ? "Sign up to book consultations & courses."
-                      : "Sign up to add your business and team details."}
+                  {isInvestorMode
+                    ? "Sign up to discover businesses, place bids & track your portfolio."
+                    : isConsultancyMode
+                      ? "Sign up to list your expertise & hourly fee."
+                      : isClientMode
+                        ? "Sign up to book consultations & courses."
+                        : "Sign up to add your business and team details."}
                 </p>
               </div>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#dce4c9] bg-[#e9eee0] text-[#0a2e24]">
-                {isConsultancyMode ? <Sparkles size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
+                {isInvestorMode ? <CircleDollarSign size={20} /> : isConsultancyMode ? <Sparkles size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
               </span>
             </div>
 
-            {/* 3-Way Account Selector: Business | Consult | User */}
-            <div role="tablist" className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
+            {/* 4-Way Account Selector: Business | Investor | Consult | User */}
+            <div role="tablist" className="mt-5 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {[
                 { id: "business" as RoleMode, label: "Business", icon: Rocket },
+                { id: "investor" as RoleMode, label: "Investor", icon: CircleDollarSign },
                 { id: "consultant" as RoleMode, label: "Consult", icon: Sparkles },
                 { id: "client" as RoleMode, label: "User", icon: User },
               ].map((t) => {
@@ -138,24 +151,39 @@ function RegisterInner() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setAccountType(t.id)}
-                    className={`flex h-9 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all ${
+                    className={`flex h-9 items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition-all ${
                       active
-                        ? t.id === "consultant"
-                          ? "bg-[#124034] text-white shadow-sm"
-                          : t.id === "client"
-                            ? "bg-slate-950 text-white shadow-sm"
-                            : "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200/80"
+                        ? t.id === "investor"
+                          ? "bg-[#1d5744] text-white shadow-sm"
+                          : t.id === "consultant"
+                            ? "bg-[#124034] text-white shadow-sm"
+                            : t.id === "client"
+                              ? "bg-slate-950 text-white shadow-sm"
+                              : "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200/80"
                         : "text-slate-600 hover:text-slate-950"
                     }`}
                   >
-                    <Icon size={13} />
+                    <Icon size={12} />
                     <span>{t.label}</span>
                   </button>
                 );
               })}
             </div>
 
-            <form onSubmit={submit} noValidate className="mt-5 space-y-4">
+            <FirebaseAuthButton
+              label={`Sign up with Google (${isInvestorMode ? "Investor" : isConsultancyMode ? "Consult" : isClientMode ? "User" : "Business"})`}
+              role={accountType}
+              nextPath={nextPath}
+              className="mt-4"
+            />
+
+            <div className="my-4 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" />
+              <span>Or sign up with email</span>
+              <span className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <form onSubmit={submit} noValidate className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-slate-700">Full Name</label>
                 <div className="relative">
@@ -204,7 +232,7 @@ function RegisterInner() {
                 <span>
                   {loading
                     ? "Creating account..."
-                    : `Create ${isClientMode ? "User" : isConsultancyMode ? "Consultancy" : "Startup"} Account`}
+                    : `Create ${isInvestorMode ? "Investor" : isClientMode ? "User" : isConsultancyMode ? "Consultancy" : "Business"} Account`}
                 </span>
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </button>

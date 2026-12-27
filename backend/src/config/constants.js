@@ -1,8 +1,75 @@
-export const USER_ROLES = ["business", "consultant", "client", "admin"];
+export const USER_ROLES = ["business", "investor", "consultant", "client", "admin"];
 
-export const PUBLIC_REGISTER_ROLES = ["business", "consultant", "client"];
+export const PUBLIC_REGISTER_ROLES = ["business", "investor", "consultant", "client"];
 
 export const BUSINESS_LISTING_FEE_INR = 3000;
+
+export const BID_TYPES = ["Equity", "SAFE", "Convertible Note", "Debt", "Revenue Share"];
+
+export const BID_STATUSES = ["open", "closing_soon", "closed"];
+
+export const INVESTMENT_BID_STATUSES = ["pending", "reviewed", "connected", "invested", "declined"];
+
+export const INVESTOR_TYPE_GROUPS = [
+  {
+    group: "Early-Stage & Individual",
+    types: [
+      "Angel Investor",
+      "Super Angel",
+      "Angel Network",
+      "Syndicate",
+      "Friends & Family",
+    ],
+  },
+  {
+    group: "Institutional & Venture Funds",
+    types: [
+      "VC Firm",
+      "Micro VC",
+      "Growth Equity",
+      "Private Equity (PE)",
+      "Post-IPO / Public Equity",
+      "Secondary Market Investor",
+      "Hedge Fund",
+      "Sovereign Wealth Fund",
+    ],
+  },
+  {
+    group: "Corporate & Strategic",
+    types: [
+      "Corporate Investor",
+      "Corporate VC (CVC)",
+      "Strategic Investor",
+    ],
+  },
+  {
+    group: "Wealth & Allocators",
+    types: [
+      "Family Office",
+      "Endowment / Foundation",
+      "Pension Fund",
+      "Fund of Funds",
+    ],
+  },
+  {
+    group: "Ecosystem & Alternative Capital",
+    types: [
+      "Accelerator / Incubator",
+      "Venture Studio",
+      "Crowdfunding Platform",
+      "Venture Debt",
+      "Convertible Note Investor",
+      "Crypto / Web3 Fund",
+      "Revenue-Based Financing (RBF)",
+      "Impact Investor",
+      "Government / Grant Agency",
+      "Non-Equity / Ecosystem Support",
+      "Bank / NBFC",
+    ],
+  },
+];
+
+export const INVESTOR_TYPES = INVESTOR_TYPE_GROUPS.flatMap((g) => g.types);
 
 export const LIFECYCLE_STAGES = [
   "Idea",
@@ -95,6 +162,50 @@ export const CREDIT_PACKS_BY_ROLE = {
       ],
     },
   ],
+  investor: [
+    {
+      id: "inv-starter",
+      name: "Deal Explorer Pack",
+      amountInr: 2000,
+      projectSlots: 0,
+      credits: 400,
+      badge: "",
+      features: [
+        "400 Outreach Credits",
+        "Direct Business & Founder Outreach",
+        "Unlimited Bidding on Verified Listings",
+        "Zero Follow-Up Cost After Unlock",
+      ],
+    },
+    {
+      id: "inv-active",
+      name: "Active Angel Pack",
+      amountInr: 5000,
+      projectSlots: 0,
+      credits: 1200,
+      badge: "Most Popular",
+      features: [
+        "1,200 Outreach Credits",
+        "Priority Deal Room Inquiries",
+        "Verified Investor Directory Badge",
+        "Live Competing Bid Alerts",
+      ],
+    },
+    {
+      id: "inv-fund",
+      name: "Syndicate & Fund Pack",
+      amountInr: 10000,
+      projectSlots: 0,
+      credits: 3000,
+      badge: "Best Value",
+      features: [
+        "3,000 Outreach Credits",
+        "Unlimited Portfolio Analytics",
+        "Direct Advisory & Founder Chat",
+        "Dedicated Deal Desk Support",
+      ],
+    },
+  ],
   consultant: [
     {
       id: "con-basic",
@@ -155,7 +266,7 @@ export const CREDIT_PACKS_BY_ROLE = {
   ],
 };
 
-export const AUDIENCE_CATEGORIES = ["all", "business", "consultant", "client"];
+export const AUDIENCE_CATEGORIES = ["all", "business", "investor", "consultant", "client"];
 
 export const CONSULTANT_EXPERTISE_FIELDS = [
   "Fundraising & Pitch Decks",

@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { API_BASE } from "@/lib/api";
 
 function compressImageToDataUrl(file: File, maxWidth = 1200, quality = 0.84): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -34,6 +35,32 @@ function compressImageToDataUrl(file: File, maxWidth = 1200, quality = 0.84): Pr
   });
 }
 
+async function uploadToCloudinary(file: File): Promise<string | null> {
+  try {
+    const form = new FormData();
+    form.append("image", file);
+    form.append("folder", "businesses");
+    const headers: Record<string, string> = {};
+    try {
+      const token = window.localStorage.getItem("ba_token");
+      if (token) headers.Authorization = `Bearer ${token}`;
+    } catch {
+      // ignore
+    }
+    const res = await fetch(`${API_BASE}/upload/image`, {
+      method: "POST",
+      headers,
+      credentials: "include",
+      body: form,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.url || null;
+  } catch {
+    return null;
+  }
+}
+
 export function BusinessThumbnailField({
   value = "",
   onChange,
@@ -55,6 +82,12 @@ export function BusinessThumbnailField({
     setNote("");
     setProcessing(true);
     try {
+      const cloudUrl = await uploadToCloudinary(file);
+      if (cloudUrl) {
+        onChange(cloudUrl);
+        setNote("Uploaded to Cloudinary ✓");
+        return;
+      }
       const dataUrl = await compressImageToDataUrl(file);
       onChange(dataUrl);
       setNote("Image ready (compressed for fast loading)");
@@ -71,7 +104,7 @@ export function BusinessThumbnailField({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{label}</p>
-          <p className="text-xs text-slate-500">Upload from your device (JPG/PNG/WebP, max 8 MB) or paste an image URL.</p>
+          <p className="text-xs text-slate-500">Upload from your device (Cloudinary CDN, max 8 MB) or paste an image URL.</p>
         </div>
         <button
           type="button"
@@ -79,7 +112,7 @@ export function BusinessThumbnailField({
           disabled={processing}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#1d5744]/30 bg-white px-3.5 text-xs font-semibold text-[#0a2e24] hover:bg-[#eef1e8] disabled:opacity-60"
         >
-          <ImagePlus size={14} /> {processing ? "Processing..." : "Upload Image"}
+          <ImagePlus size={14} /> {processing ? "Uploading..." : "Upload Image"}
         </button>
         <input
           ref={fileRef}

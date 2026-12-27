@@ -28,6 +28,7 @@ import courseRoutes from "./routes/course.routes.js";
 import eventRoutes from "./routes/event.routes.js";
 import blogRoutes from "./routes/blog.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
+import uploadRoutes from "./routes/upload.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -88,6 +89,7 @@ app.use("/api/v1/courses", courseRoutes);
 app.use("/api/v1/events", eventRoutes);
 app.use("/api/v1/blogs", blogRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/upload", uploadRoutes);
 app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFoundHandler);

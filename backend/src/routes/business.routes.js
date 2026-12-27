@@ -15,6 +15,7 @@ import { createNotification, notifyBusinessBiddersOnNewBid } from "../utils/noti
 import { invalidateCountsCache } from "../utils/countsCache.js";
 import { computeBusinessChanges } from "../utils/businessDiff.js";
 import { attachLiveBidFallback, buildPortfolioSummary, syncBusinessBidStats } from "../utils/bidStats.js";
+import { isCloudinaryConfigured, uploadImageToCloudinary } from "../utils/cloudinary.js";
 
 const router = express.Router();
 
@@ -439,6 +440,23 @@ router.post(
           ? "draft"
           : "pending";
 
+    if (sanitized.coverImage?.startsWith("data:image/") && isCloudinaryConfigured()) {
+      try {
+        const up = await uploadImageToCloudinary({ dataUrl: sanitized.coverImage, folder: "businessally/businesses" });
+        sanitized.coverImage = up.secure_url;
+      } catch (err) {
+        console.error("[CLOUDINARY:CREATE]", err.message);
+      }
+    }
+    if (sanitized.logoUrl?.startsWith("data:image/") && isCloudinaryConfigured()) {
+      try {
+        const up = await uploadImageToCloudinary({ dataUrl: sanitized.logoUrl, folder: "businessally/logos" });
+        sanitized.logoUrl = up.secure_url;
+      } catch (err) {
+        console.error("[CLOUDINARY:LOGO]", err.message);
+      }
+    }
+
     const business = await Business.create({
       ...sanitized,
       ownerId: req.user._id,
@@ -591,6 +609,23 @@ router.put(
 
     const sanitized = sanitizeBusinessPayload(req.body || {});
     const requestedStatus = req.body?.status;
+
+    if (sanitized.coverImage?.startsWith("data:image/") && isCloudinaryConfigured()) {
+      try {
+        const up = await uploadImageToCloudinary({ dataUrl: sanitized.coverImage, folder: "businessally/businesses" });
+        sanitized.coverImage = up.secure_url;
+      } catch (err) {
+        console.error("[CLOUDINARY:UPDATE]", err.message);
+      }
+    }
+    if (sanitized.logoUrl?.startsWith("data:image/") && isCloudinaryConfigured()) {
+      try {
+        const up = await uploadImageToCloudinary({ dataUrl: sanitized.logoUrl, folder: "businessally/logos" });
+        sanitized.logoUrl = up.secure_url;
+      } catch (err) {
+        console.error("[CLOUDINARY:LOGO]", err.message);
+      }
+    }
 
     if (req.user.role === "admin" || business.status !== "approved") {
       const prevStatus = business.status;

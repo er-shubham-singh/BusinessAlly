@@ -1,0 +1,206 @@
+export const USER_ROLES = ["business", "consultant", "client", "admin"];
+
+export const PUBLIC_REGISTER_ROLES = ["business", "consultant", "client"];
+
+export const BUSINESS_LISTING_FEE_INR = 3000;
+
+export const LIFECYCLE_STAGES = [
+  "Idea",
+  "MVP",
+  "Pre-Revenue",
+  "Early Revenue",
+  "Growth",
+  "Profitable",
+  "Scale-Up",
+  "Mature",
+];
+
+export const FUNDING_ROUNDS = [
+  "Bootstrapped",
+  "Pre-Seed",
+  "Seed",
+  "Series A",
+  "Series B",
+  "Series C+",
+  "Debt Financing",
+  "Grant / Non-Dilutive",
+  "Strategic Round",
+];
+
+export const INDUSTRIES = [
+  "SaaS & Enterprise",
+  "FinTech",
+  "HealthTech",
+  "EdTech",
+  "E-Commerce & D2C",
+  "AI & Machine Learning",
+  "CleanTech & Climate",
+  "AgriTech",
+  "Logistics & Supply Chain",
+  "PropTech & Real Estate",
+  "DeepTech & Robotics",
+  "Media & Creator Economy",
+  "Food & Beverage",
+  "Manufacturing & Industrial",
+  "Cybersecurity",
+  "Web3 & Blockchain",
+  "Mobility & EV",
+  "HRTech",
+  "LegalTech",
+  "Travel & Hospitality",
+];
+
+export const CREDIT_PACKS_BY_ROLE = {
+  business: [
+    {
+      id: "biz-starter",
+      name: "Starter Launch Pack",
+      amountInr: 3000,
+      projectSlots: 1,
+      credits: 500,
+      badge: "",
+      features: [
+        "1 Verified Business / Project Slot",
+        "500 Outreach Credits",
+        "Direct Consultant & Founder Outreach",
+        "Standard Email + In-App Support",
+      ],
+    },
+    {
+      id: "biz-growth",
+      name: "Growth Accelerator Pack",
+      amountInr: 7000,
+      projectSlots: 1,
+      credits: 1500,
+      badge: "Most Popular",
+      features: [
+        "1 Verified Business / Project Slot",
+        "1,500 Outreach Credits",
+        "Priority Directory Visibility",
+        "Unlimited Follow-Ups After Unlock",
+      ],
+    },
+    {
+      id: "biz-scale",
+      name: "Enterprise Scale Pack",
+      amountInr: 10000,
+      projectSlots: 1,
+      credits: 3000,
+      badge: "Best Value",
+      features: [
+        "1 Verified Business / Project Slot",
+        "3,000 Outreach Credits",
+        "Featured Directory Placement Boost",
+        "Dedicated Onboarding Assistance",
+      ],
+    },
+  ],
+  consultant: [
+    {
+      id: "con-basic",
+      name: "Practice Starter",
+      amountInr: 1500,
+      projectSlots: 0,
+      credits: 250,
+      badge: "",
+      features: ["250 Outreach Credits", "Lead Outreach Unlock", "Profile Visibility"],
+    },
+    {
+      id: "con-growth",
+      name: "Advisory Growth",
+      amountInr: 4000,
+      projectSlots: 0,
+      credits: 850,
+      badge: "Most Popular",
+      features: ["850 Outreach Credits", "Featured Advisor Badge", "Faster Payout Window"],
+    },
+    {
+      id: "con-partner",
+      name: "Partner Studio",
+      amountInr: 8000,
+      projectSlots: 0,
+      credits: 2000,
+      badge: "Best Value",
+      features: ["2,000 Outreach Credits", "Top Search Placement", "Concierge Support"],
+    },
+  ],
+  client: [
+    {
+      id: "cli-starter",
+      name: "Explorer Pack",
+      amountInr: 1000,
+      projectSlots: 0,
+      credits: 200,
+      badge: "",
+      features: ["200 Outreach Credits", "Unlock Verified Emails", "Direct Session Chat"],
+    },
+    {
+      id: "cli-plus",
+      name: "Builder Plus",
+      amountInr: 2500,
+      projectSlots: 0,
+      credits: 600,
+      badge: "Most Popular",
+      features: ["600 Outreach Credits", "Co-Founder & Founder Outreach", "Zero Follow-Up Cost"],
+    },
+    {
+      id: "cli-max",
+      name: "Executive Access",
+      amountInr: 5000,
+      projectSlots: 0,
+      credits: 1400,
+      badge: "Best Value",
+      features: ["1,400 Outreach Credits", "Priority Advisory Support", "Full Directory Outreach"],
+    },
+  ],
+};
+
+export const AUDIENCE_CATEGORIES = ["all", "business", "consultant", "client"];
+
+export const CONSULTANT_EXPERTISE_FIELDS = [
+  "Fundraising & Pitch Decks",
+  "Financial Modeling & CFO",
+  "Go-To-Market & Growth",
+  "Legal, Compliance & ESOP",
+  "Product Strategy & UX",
+  "Engineering & Architecture",
+  "Sales & Enterprise BD",
+  "HR, Hiring & Culture",
+  "Taxation & GST Advisory",
+  "M&A & Corporate Strategy",
+  "Brand & Performance Marketing",
+  "Operations & Supply Chain",
+];
+
+export const COURSE_CATEGORIES = [
+  "Business Strategy",
+  "Financial Mastery",
+  "Product & Tech",
+  "Growth & Marketing",
+  "Legal & Compliance",
+  "Sales & Negotiation",
+  "Leadership & Ops",
+];
+
+export const EVENT_TYPES = [
+  "Founder Meetup",
+  "Pitch Day",
+  "Business Roundtable",
+  "Workshop",
+  "Webinar",
+  "Demo Day",
+  "Networking Mixer",
+  "Masterclass",
+];
+
+export const BLOG_CATEGORIES = [
+  "Business Strategy",
+  "Market Insights",
+  "Founder Playbooks",
+  "Legal & Tax",
+  "Growth Strategy",
+  "Product & AI",
+  "Case Studies",
+];
+
+export const COFOUNDER_EXCLUDED_ROLE_REGEX = /founder/i;

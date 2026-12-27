@@ -1,0 +1,575 @@
+import express from "express";
+import { Business } from "../models/Business.js";
+import { Bid } from "../models/Bid.js";
+import { User } from "../models/User.js";
+import { Founder } from "../models/Founder.js";
+import { Coupon } from "../models/System.js";
+import { Payment } from "../models/Payment.js";
+import { BUSINESS_LISTING_FEE_INR } from "../config/constants.js";
+import { requireAuth, optionalAuth, requireRole } from "../middleware/auth.js";
+import { asyncHandler, AppError } from "../middleware/errorHandler.js";
+import { validateCompanyEmail } from "../utils/validateCompanyEmail.js";
+import { slugify } from "../utils/helpers.js";
+import { sendTransactionalEmail } from "../utils/mailer.js";
+import { createNotification } from "../utils/notifications.js";
+import { invalidateCountsCache } from "../utils/countsCache.js";
+import { computeBusinessChanges } from "../utils/businessDiff.js";
+
+const router = express.Router();
+
+// Helper to decorate businesses with strict contact visibility flags
+async function attachContactFlags(items) {
+  const ownerIds = [...new Set(items.map((b) => String(b.ownerId?._id || b.ownerId)).filter(Boolean))];
+  const owners = await User.find({ _id: { $in: ownerIds } }).select("_id isEmailVerified email name").lean();
+  const ownerMap = new Map(owners.map((u) => [String(u._id), u]));
+
+  return items.map((b) => {
+    const owner = ownerMap.get(String(b.ownerId?._id || b.ownerId));
+    const hasEmail = Boolean(b.workEmail || owner?.email);
+    const canChat = Boolean(owner?.isEmailVerified);
+    return {
+      ...b,
+      hasEmail,
+      canChat,
+      contactEmailAvailable: hasEmail,
+      chatUserId: canChat ? String(owner._id) : null,
+      creditCost: 2,
+      creditTier: "Entry Tier",
+    };
+  });
+}
+
+// Public directory listing
+router.get(
+  "/",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const {
+      q = "",
+      stage = "",
+      industry = "",
+      offeringType = "",
+      fundingRound = "",
+      sort = "featured",
+      page = 1,
+      limit = 12,
+    } = req.query;
+
+    const filter = { status: "approved" };
+    if (stage) filter.lifecycleStage = stage;
+    if (industry) filter.industry = industry;
+    if (offeringType) filter.offeringType = offeringType;
+    if (fundingRound) filter.fundingRound = fundingRound;
+    if (q) {
+      const regex = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = [{ name: regex }, { tagline: regex }, { industry: regex }, { founderName: regex }, { city: regex }];
+    }
+
+    let sortObj = { isFeatured: -1, createdAt: -1 };
+    if (sort === "newest") sortObj = { createdAt: -1 };
+    if (sort === "valuation_desc") sortObj = { valuationInr: -1 };
+    if (sort === "revenue_desc") sortObj = { revenueInr: -1 };
+    if (sort === "views") sortObj = { viewCount: -1 };
+
+    const p = Math.max(1, Number(page) || 1);
+    const lim = Math.min(48, Math.max(1, Number(limit) || 12));
+
+    const [total, rawItems] = await Promise.all([
+      Business.countDocuments(filter),
+      Business.find(filter).sort(sortObj).skip((p - 1) * lim).limit(lim).lean(),
+    ]);
+
+    const items = await attachContactFlags(rawItems);
+    res.json({
+      success: true,
+      items,
+      pagination: { page: p, limit: lim, total, totalPages: Math.max(1, Math.ceil(total / lim)) },
+    });
+  })
+);
+
+// Helper to sanitize rich business listing payloads (shared across create/update)
+function sanitizeBusinessPayload(body = {}) {
+  const stringFields = [
+    "name", "tagline", "shortDescription", "description", "industry", "offeringType",
+    "lifecycleStage", "fundingRound", "cohort", "city", "country", "teamSize",
+    "workEmail", "website", "pitchDeckUrl", "videoUrl", "coverImage", "logoUrl",
+    "problemStatement", "proposedSolution", "uniqueValueProposition", "businessModel",
+    "targetMarket", "competitors", "founderName", "founderTitle", "founderBio", "founderLinkedin",
+  ];
+  const out = {};
+  for (const k of stringFields) {
+    if (body[k] !== undefined) out[k] = String(body[k] ?? "").trim();
+  }
+  if (out.shortDescription !== undefined) out.shortDescription = out.shortDescription.slice(0, 280);
+  if (out.workEmail !== undefined) out.workEmail = out.workEmail.toLowerCase();
+
+  for (const k of ["foundedYear", "revenueInr", "valuationInr", "askingAmountInr", "equityOfferedPct"]) {
+    if (body[k] !== undefined) {
+      const n = Number(body[k]);
+      out[k] = Number.isFinite(n) && n >= 0 ? n : 0;
+    }
+  }
+
+  if (Array.isArray(body.products)) {
+    out.products = body.products
+      .filter((p) => p && String(p.name || "").trim())
+      .map((p) => ({
+        name: String(p.name).trim(),
+        priceInr: Math.max(0, Number(p.priceInr) || 0),
+        description: String(p.description || "").trim(),
+      }));
+  }
+  if (Array.isArray(body.services)) {
+    out.services = body.services
+      .filter((s) => s && String(s.name || "").trim())
+      .map((s) => ({
+        name: String(s.name).trim(),
+        description: String(s.description || "").trim(),
+      }));
+  }
+  if (Array.isArray(body.team)) {
+    out.team = body.team
+      .filter((m) => m && String(m.name || "").trim() && String(m.role || "").trim())
+      .map((m) => ({
+        name: String(m.name).trim(),
+        role: String(m.role).trim(),
+        email: String(m.email || "").trim().toLowerCase(),
+        linkedin: String(m.linkedin || "").trim(),
+        bio: String(m.bio || "").trim(),
+      }));
+  }
+  if (Array.isArray(body.tags)) {
+    out.tags = [...new Set(body.tags.map((t) => String(t || "").trim().replace(/^#+/, "")).filter(Boolean))].slice(0, 15);
+  }
+  if (Array.isArray(body.gallery)) {
+    out.gallery = body.gallery.map((g) => String(g || "").trim()).filter(Boolean).slice(0, 12);
+  }
+  if (Array.isArray(body.tractionHighlights)) {
+    out.tractionHighlights = body.tractionHighlights.map((t) => String(t || "").trim()).filter(Boolean);
+  }
+  if (body.traction && typeof body.traction === "object") {
+    out.traction = {
+      monthlyRevenue: String(body.traction.monthlyRevenue || "").trim(),
+      activeUsers: String(body.traction.activeUsers || "").trim(),
+      growthRateMoM: String(body.traction.growthRateMoM || "").trim(),
+      payingCustomers: String(body.traction.payingCustomers || "").trim(),
+      keyMilestone: String(body.traction.keyMilestone || "").trim(),
+    };
+  }
+  return out;
+}
+
+// Owner's own businesses
+router.get(
+  "/mine",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const items = await Business.find({ ownerId: req.user._id }).sort({ createdAt: -1 }).lean();
+    res.json({ success: true, items });
+  })
+);
+
+// Single owner business (for edit mode /submit-startup?edit=<id>)
+router.get(
+  "/mine/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const business = await Business.findById(req.params.id).lean();
+    if (!business) throw new AppError(404, "NOT_FOUND", "Business not found.");
+    if (String(business.ownerId) !== String(req.user._id) && req.user.role !== "admin") {
+      throw new AppError(403, "FORBIDDEN", "You do not have permission to edit this business.");
+    }
+    res.json({ success: true, business });
+  })
+);
+
+// Bids received on owner's businesses
+router.get(
+  "/bids/received",
+  requireAuth,
+  requireRole("business", "admin"),
+  asyncHandler(async (req, res) => {
+    const myBusinesses = await Business.find({ ownerId: req.user._id }).select("_id name slug").lean();
+    const ids = myBusinesses.map((b) => b._id);
+    const bids = await Bid.find({ businessId: { $in: ids } })
+      .populate("businessId", "name slug industry")
+      .populate("investorUserId", "name companyName email isEmailVerified")
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ success: true, items: bids });
+  })
+);
+
+// Investor's placed bids
+router.get(
+  "/bids/mine",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const bids = await Bid.find({ investorUserId: req.user._id })
+      .populate("businessId", "name slug industry lifecycleStage fundingRound coverImage valuationInr")
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ success: true, items: bids });
+  })
+);
+
+// Save / unsave business
+router.post(
+  "/:id/toggle-save",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const id = req.params.id;
+    const exists = req.user.savedBusinesses.some((s) => String(s) === id);
+    if (exists) {
+      req.user.savedBusinesses = req.user.savedBusinesses.filter((s) => String(s) !== id);
+    } else {
+      req.user.savedBusinesses.push(id);
+    }
+    await req.user.save();
+    res.json({ success: true, saved: !exists, savedBusinesses: req.user.savedBusinesses });
+  })
+);
+
+// Place inquiry / interest
+router.post(
+  "/:id/bids",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const business = await Business.findById(req.params.id);
+    if (!business) throw new AppError(404, "NOT_FOUND", "Business not found.");
+    const { amountInr, equityPct = 0, message = "" } = req.body || {};
+    if (!amountInr || Number(amountInr) <= 0) {
+      throw new AppError(400, "INVALID_AMOUNT", "Please provide a valid investment amount in INR.");
+    }
+    const bid = await Bid.create({
+      businessId: business._id,
+      investorUserId: req.user._id,
+      amountInr: Number(amountInr),
+      equityPct: Number(equityPct),
+      message,
+    });
+    await createNotification({
+      userId: business.ownerId,
+      title: `New investment bid on ${business.name}`,
+      body: `${req.user.name} submitted an offer of ₹${Number(amountInr).toLocaleString("en-IN")}.`,
+      type: "bid",
+      linkUrl: "/business-panel/bids",
+    });
+    res.status(201).json({ success: true, bid });
+  })
+);
+
+// Create new business / project submission (work email enforced on non-draft submissions!)
+router.post(
+  "/",
+  requireAuth,
+  requireRole("business", "admin"),
+  asyncHandler(async (req, res) => {
+    const sanitized = sanitizeBusinessPayload(req.body || {});
+    const requestedStatus = req.body?.status;
+
+    if (!sanitized.name || !sanitized.industry) {
+      throw new AppError(400, "MISSING_FIELDS", "Business name and industry are required.");
+    }
+
+    const emailToValidate = sanitized.workEmail || req.user.email;
+    const isDraft = requestedStatus === "draft" && req.user.role !== "admin";
+    const emailCheck = validateCompanyEmail(emailToValidate);
+    if (!emailCheck.valid && req.user.role !== "admin" && !isDraft) {
+      throw new AppError(400, "PERSONAL_EMAIL_NOT_ALLOWED", emailCheck.reason);
+    }
+
+    // Paid listing check with instant coupon support (e.g., FREE100 -> ₹0 -> goes to Admin Approval!)
+    const rawCouponCode = String(req.body?.couponCode || "").toUpperCase().trim();
+    let paymentStatus = req.user.role === "admin" ? "paid" : "unpaid";
+    let listingAmountPaidInr = 0;
+    let listingCouponCode = "";
+    let appliedCouponDoc = null;
+    let discountInr = 0;
+    let requiresPayment = false;
+    let usedProjectSlot = false;
+
+    if (req.user.role === "business" && !isDraft) {
+      if (rawCouponCode) {
+        const coupon = await Coupon.findOne({ code: rawCouponCode, isActive: true });
+        if (!coupon) throw new AppError(404, "INVALID_COUPON", "Coupon code not found or inactive.");
+        if (coupon.expiresAt && coupon.expiresAt < new Date()) throw new AppError(400, "EXPIRED_COUPON", "This coupon has expired.");
+        if (coupon.usedCount >= coupon.maxUses) throw new AppError(400, "COUPON_EXHAUSTED", "Coupon usage limit reached.");
+        if (coupon.appliesTo !== "all" && coupon.appliesTo !== "business_plan") {
+          throw new AppError(400, "COUPON_SCOPE", "This coupon does not apply to business listings.");
+        }
+        discountInr =
+          coupon.discountType === "percent"
+            ? Math.round((BUSINESS_LISTING_FEE_INR * coupon.value) / 100)
+            : Math.min(BUSINESS_LISTING_FEE_INR, coupon.value);
+        const finalCost = Math.max(0, BUSINESS_LISTING_FEE_INR - discountInr);
+        if (finalCost === 0) {
+          paymentStatus = "free_coupon";
+          listingAmountPaidInr = 0;
+          listingCouponCode = coupon.code;
+          appliedCouponDoc = coupon;
+        } else {
+          // Partial coupon: save as draft so owner completes Razorpay checkout
+          requiresPayment = true;
+        }
+      } else if (req.user.projectSlots > 0) {
+        paymentStatus = "paid";
+        usedProjectSlot = true;
+      } else {
+        // Save listing as draft & prompt user to pay via Razorpay or apply FREE100
+        requiresPayment = true;
+      }
+    }
+
+    const baseSlug = slugify(sanitized.name);
+    let slug = baseSlug;
+    let counter = 1;
+    while (await Business.exists({ slug })) {
+      slug = `${baseSlug}-${counter++}`;
+    }
+
+    const finalStatus =
+      req.user.role === "admin"
+        ? ["draft", "pending", "approved"].includes(requestedStatus)
+          ? requestedStatus
+          : "approved"
+        : isDraft || requiresPayment
+          ? "draft"
+          : "pending";
+
+    const business = await Business.create({
+      ...sanitized,
+      ownerId: req.user._id,
+      slug,
+      offeringType: sanitized.offeringType || "Products & Services",
+      lifecycleStage: sanitized.lifecycleStage || "Early Revenue",
+      fundingRound: sanitized.fundingRound || "Bootstrapped",
+      originType: "internal",
+      cohort: sanitized.cohort || "BusinessAlly Innovation Alumni",
+      city: sanitized.city || req.user.city || "Bengaluru",
+      country: sanitized.country || "India",
+      foundedYear: sanitized.foundedYear || new Date().getFullYear(),
+      teamSize: sanitized.teamSize || "2-10",
+      workEmail: String(emailToValidate).toLowerCase(),
+      founderName: sanitized.founderName || req.user.name,
+      founderTitle: sanitized.founderTitle || req.user.title || "Founder & CEO",
+      status: finalStatus,
+      reviewStatus: finalStatus === "approved" ? "approved" : "new_pending",
+      submittedForReviewAt: finalStatus === "pending" ? new Date() : null,
+      approvedAt: finalStatus === "approved" ? new Date() : null,
+      paymentStatus,
+      listingFeeInr: BUSINESS_LISTING_FEE_INR,
+      listingAmountPaidInr,
+      listingCouponCode,
+      paidAt: paymentStatus !== "unpaid" ? new Date() : null,
+    });
+
+    if (appliedCouponDoc) {
+      appliedCouponDoc.usedCount += 1;
+      await appliedCouponDoc.save();
+      await Payment.create({
+        userId: req.user._id,
+        purpose: "business_plan",
+        referenceId: String(business._id),
+        planId: "business-listing",
+        description: `Business Listing Fee: ${business.name} (Coupon: ${listingCouponCode})`,
+        baseAmountInr: BUSINESS_LISTING_FEE_INR,
+        discountInr,
+        couponCode: listingCouponCode,
+        amountInr: 0,
+        commissionPct: 100,
+        commissionInr: 0,
+        netPayableInr: 0,
+        razorpayOrderId: `free_${Date.now()}`,
+        razorpayPaymentId: `coupon_${listingCouponCode}_${Date.now()}`,
+        status: "free_coupon",
+        paidAt: new Date(),
+      });
+    }
+
+    if (usedProjectSlot) {
+      req.user.projectSlots = Math.max(0, req.user.projectSlots - 1);
+      await req.user.save();
+    }
+
+    // Link founder entry
+    await Founder.findOneAndUpdate(
+      { userId: req.user._id, company: business.name },
+      {
+        userId: req.user._id,
+        businessId: business._id,
+        name: business.founderName,
+        roleTitle: business.founderTitle,
+        company: business.name,
+        industry: business.industry,
+        cohort: "BusinessAlly Innovation Alumni",
+        originType: "internal",
+        email: business.workEmail,
+        city: business.city,
+        stage: business.fundingRound,
+      },
+      { upsert: true, new: true }
+    );
+
+    // Notify owner + active admins only if submitted for review / approved (not unpaid draft)
+    if (finalStatus !== "draft") {
+      sendTransactionalEmail({
+        to: req.user.email,
+        subject: `Submission received: ${business.name}`,
+        badge: paymentStatus === "free_coupon" ? `Coupon ${listingCouponCode}` : "Business Submission",
+        heading: "We Received Your Business Listing",
+        intro:
+          paymentStatus === "free_coupon"
+            ? `${business.name} was unlocked at ₹0 using coupon ${listingCouponCode} and submitted for Admin Approval.`
+            : `${business.name} has been submitted for editorial verification by the BusinessAlly team.`,
+        details: [
+          { label: "Business Name", value: business.name },
+          { label: "Industry", value: business.industry },
+          { label: "Stage", value: business.lifecycleStage },
+          { label: "Payment", value: paymentStatus === "free_coupon" ? `₹0 (Coupon: ${listingCouponCode})` : paymentStatus.toUpperCase() },
+          { label: "Status", value: business.status.toUpperCase() },
+        ],
+        ctaText: "View My Businesses",
+        ctaUrl: "/business-panel",
+        category: "approval",
+      }).catch(() => {});
+
+      const admins = await User.find({ role: "admin", isActive: true }).select("_id email").lean();
+      for (const adm of admins) {
+        createNotification({
+          userId: adm._id,
+          title: `New business awaiting review: ${business.name}`,
+          body: `Submitted by ${req.user.name} (${business.industry})${listingCouponCode ? ` · Coupon ${listingCouponCode} (₹0)` : ""}.`,
+          type: "approval",
+          linkUrl: "/admin/approvals",
+        }).catch(() => {});
+        sendTransactionalEmail({
+          to: adm.email,
+          subject: `[Admin] Review Required: ${business.name}`,
+          badge: "Approval Queue",
+          heading: `New Submission: ${business.name}`,
+          intro: `${req.user.name} submitted a new listing requiring approval.`,
+          details: [
+            { label: "Owner", value: `${req.user.name} (${req.user.email})` },
+            { label: "Industry", value: business.industry },
+            { label: "Payment", value: paymentStatus === "free_coupon" ? `Free Coupon (${listingCouponCode})` : paymentStatus.toUpperCase() },
+          ],
+          ctaText: "Open Approval Queue",
+          ctaUrl: "/admin/approvals",
+          category: "approval",
+        }).catch(() => {});
+      }
+    }
+
+    invalidateCountsCache();
+    res.status(201).json({
+      success: true,
+      business,
+      requiresPayment,
+      listingFeeInr: BUSINESS_LISTING_FEE_INR,
+      message: requiresPayment
+        ? "Listing saved! Complete payment or apply coupon FREE100 to submit for Admin Approval."
+        : paymentStatus === "free_coupon"
+          ? `Coupon ${listingCouponCode} applied — cost ₹0! Sent for Admin Approval.`
+          : "Business submitted for Admin Approval!",
+    });
+  })
+);
+
+// Update existing business (stores field-level pendingChanges for admin approval if business owner edits approved listing)
+router.put(
+  "/:id",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const business = await Business.findById(req.params.id);
+    if (!business) throw new AppError(404, "NOT_FOUND", "Business not found.");
+    if (String(business.ownerId) !== String(req.user._id) && req.user.role !== "admin") {
+      throw new AppError(403, "FORBIDDEN", "You can only edit your own listings.");
+    }
+
+    const sanitized = sanitizeBusinessPayload(req.body || {});
+    const requestedStatus = req.body?.status;
+
+    if (req.user.role === "admin" || business.status !== "approved") {
+      Object.assign(business, sanitized);
+      if (requestedStatus && ["draft", "pending"].includes(requestedStatus) && req.user.role !== "admin") {
+        business.status = requestedStatus;
+        if (requestedStatus === "pending") {
+          business.reviewStatus = "new_pending";
+          business.submittedForReviewAt = new Date();
+        }
+      } else if (req.user.role === "admin" && ["draft", "pending", "approved", "rejected"].includes(requestedStatus)) {
+        business.status = requestedStatus;
+        if (requestedStatus === "approved") business.approvedAt = business.approvedAt || new Date();
+      } else if (business.status === "rejected" && req.user.role !== "admin") {
+        // Resubmitting after feedback puts it back into pending review
+        business.status = "pending";
+        business.reviewStatus = "new_pending";
+        business.submittedForReviewAt = new Date();
+      }
+      await business.save();
+      invalidateCountsCache();
+      return res.json({ success: true, business, message: "Business updated." });
+    }
+
+    // Store field-level Before -> After diff for admin re-approval without breaking live listing
+    const changes = computeBusinessChanges(business, sanitized);
+    if (changes.length === 0) {
+      return res.json({ success: true, business, message: "No changes detected." });
+    }
+    const diff = {};
+    for (const key of Object.keys(sanitized)) {
+      diff[key] = sanitized[key];
+    }
+    business.pendingChanges = diff;
+    business.changedFields = changes;
+    business.hasPendingEdit = true;
+    business.reviewStatus = "updated_pending";
+    business.submittedForReviewAt = new Date();
+    await business.save();
+
+    const admins = await User.find({ role: "admin", isActive: true }).select("_id email").lean();
+    for (const adm of admins) {
+      createNotification({
+        userId: adm._id,
+        title: `Edit submitted for review: ${business.name}`,
+        body: `${changes.length} field(s) updated by ${req.user.name}. Review Before → After diff.`,
+        type: "approval",
+        linkUrl: "/admin/approvals",
+      }).catch(() => {});
+    }
+
+    res.json({ success: true, business, pendingReview: true, message: "Edits submitted for admin re-approval." });
+  })
+);
+
+// Detail by slug
+router.get(
+  "/:slug",
+  optionalAuth,
+  asyncHandler(async (req, res) => {
+    const b = await Business.findOne({ slug: req.params.slug }).lean();
+    if (!b) throw new AppError(404, "NOT_FOUND", "Business not found.");
+    if (
+      b.status !== "approved" &&
+      String(b.ownerId) !== String(req.user?._id) &&
+      req.user?.role !== "admin"
+    ) {
+      throw new AppError(404, "NOT_FOUND", "Business listing is not publicly available.");
+    }
+    Business.updateOne({ _id: b._id }, { $inc: { viewCount: 1 } }).catch(() => {});
+    const [decorated] = await attachContactFlags([b]);
+    const relatedRaw = await Business.find({
+      status: "approved",
+      industry: b.industry,
+      _id: { $ne: b._id },
+    })
+      .limit(3)
+      .lean();
+    const related = await attachContactFlags(relatedRaw);
+    res.json({ success: true, business: decorated, related });
+  })
+);
+
+export default router;

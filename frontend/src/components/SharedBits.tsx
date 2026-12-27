@@ -161,14 +161,22 @@ export function Pagination({
   );
 }
 
-export function BrandLoader({ label = "Loading BusinessAlly..." }: { label?: string }) {
+export function BrandLoader({ label = "Loading PairWork..." }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-16">
-      <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#dce4c9] border-t-[#0a2e24] dark:border-slate-700 dark:border-t-emerald-400" />
-      <p className="mt-3 text-xs font-semibold tracking-wide text-[#0a2e24] dark:text-slate-200">
-        BusinessAlly
+      <div className="relative flex h-14 w-14 items-center justify-center">
+        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-500/15" />
+        <span className="absolute inset-1 animate-spin rounded-full border-[3px] border-[#dce4c9] border-r-[#1d6f42] border-t-[#0a2e24] dark:border-slate-700 dark:border-r-[#4fa068] dark:border-t-[#9ee0b5]" />
+      </div>
+      <p className="mt-3 text-xs font-semibold tracking-wide text-[#0a2e24] dark:text-[#dce4c9]">
+        PairWork
       </p>
       <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{label}</p>
+      <div className="mt-3 flex items-center gap-1.5">
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#0a2e24] [animation-delay:0ms] dark:bg-[#dce4c9]" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1d6f42] [animation-delay:150ms] dark:bg-[#9ee0b5]" />
+        <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#6d8a64] [animation-delay:300ms]" />
+      </div>
     </div>
   );
 }

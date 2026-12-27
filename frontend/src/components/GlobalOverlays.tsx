@@ -43,7 +43,7 @@ export function GlobalOverlays() {
         body: JSON.stringify({
           targetType: outreachModal.targetType,
           targetId: outreachModal.targetId,
-          subject: subject || `Introduction from ${user.name} via BusinessAlly`,
+          subject: subject || `Introduction from ${user.name} via PairWork`,
           message:
             body ||
             buildFirstMessageTemplate({
@@ -112,7 +112,7 @@ export function GlobalOverlays() {
                 <input
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder={`Connecting via BusinessAlly — ${user?.companyName || user?.name || "Introduction"}`}
+                  placeholder={`Connecting via PairWork — ${user?.companyName || user?.name || "Introduction"}`}
                   className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs focus:border-[#1d5744] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
               </div>

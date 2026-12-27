@@ -29,7 +29,7 @@ function Inner() {
         <div>
           <label className="mb-1 block font-semibold">Consultancy Escrow Commission (%)</label>
           <input type="number" min={0} max={50} value={commission} onChange={(e) => setCommission(e.target.value)} className="h-10 w-full rounded-lg border border-slate-200 px-3 dark:border-slate-700 dark:bg-slate-900" />
-          <p className="mt-1 text-[11px] text-slate-500">Retained by BusinessAlly on every paid consultation booking before weekly settlements.</p>
+          <p className="mt-1 text-[11px] text-slate-500">Retained by PairWork on every paid consultation booking before weekly settlements.</p>
         </div>
         <button type="submit" className="ba-btn-primary rounded-lg px-5 py-2 font-semibold">Save Settings</button>
       </form>

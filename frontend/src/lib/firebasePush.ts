@@ -138,7 +138,7 @@ export async function showSystemNotification({
   if (typeof window === "undefined" || !("Notification" in window)) return false;
   if (window.Notification.permission !== "granted") return false;
 
-  const notifTitle = String(title || "BusinessAlly");
+  const notifTitle = String(title || "PairWork");
   const notifBody = String(body || "");
   const notifTag = tag || `ba-${Date.now()}`;
 
@@ -226,7 +226,7 @@ export async function enableFirebasePushNotifications(
   if (!foregroundBound) {
     foregroundBound = true;
     messaging.onMessage((payload) => {
-      const title = payload?.notification?.title || payload?.data?.title || "BusinessAlly";
+      const title = payload?.notification?.title || payload?.data?.title || "PairWork";
       const body = payload?.notification?.body || payload?.data?.body || "";
       const link = payload?.data?.link || "/";
       const tag = payload?.data?.notificationId || `ba-push-${Date.now()}`;

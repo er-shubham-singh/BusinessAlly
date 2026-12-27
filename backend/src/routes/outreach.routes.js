@@ -139,7 +139,7 @@ router.post(
       });
     }
 
-    // Internshala-style: if recipient has a registered BusinessAlly account, also mirror into /chat so they can reply in-app!
+    // Internshala-style: if recipient has a registered PairWork account, also mirror into /chat so they can reply in-app!
     let conversationId = null;
     if (resolved.userId && String(resolved.userId) !== String(req.user._id)) {
       let conv = await Conversation.findOne({
@@ -184,7 +184,7 @@ router.post(
       to: resolved.email,
       replyTo: req.user.email,
       subject: String(subject).trim(),
-      badge: "New Message on BusinessAlly",
+      badge: "New Message on PairWork",
       heading: `${req.user.name} sent you a message`,
       intro: String(message).trim(),
       details: [
@@ -192,10 +192,10 @@ router.post(
         { label: "Subject", value: String(subject).trim() },
         { label: "Reply Email", value: req.user.email },
       ],
-      ctaText: conversationId ? `Reply to ${req.user.name}` : "View on BusinessAlly",
+      ctaText: conversationId ? `Reply to ${req.user.name}` : "View on PairWork",
       ctaUrl: conversationId ? `/chat?c=${conversationId}` : "/",
       footnote: conversationId
-        ? "Reply inside BusinessAlly Chat — both sides receive instant email alerts on every reply."
+        ? "Reply inside PairWork Chat — both sides receive instant email alerts on every reply."
         : "You can reply directly to the sender's email above.",
       category: "outreach",
     });

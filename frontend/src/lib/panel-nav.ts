@@ -41,7 +41,6 @@ export const INVESTOR_NAV: PanelNavLink[] = [
   { label: "Credits & Plans", href: "/investor-panel/credits", icon: Coins },
   { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
   { label: "Browse Businesses", href: "/businesses", icon: Compass },
-  { label: "Investors Directory", href: "/investors", icon: Users },
 ];
 
 export const CONSULTANT_NAV: PanelNavLink[] = [

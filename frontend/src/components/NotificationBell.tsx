@@ -135,7 +135,7 @@ export function NotificationBell() {
       });
       // Deliver to OS Notification Center (laptop sidebar tray & mobile browser shade)
       showSystemNotification({
-        title: normalized.title || "BusinessAlly",
+        title: normalized.title || "PairWork",
         body: normalized.body,
         link: normalized.linkUrl || "/",
         tag: normalized._id,

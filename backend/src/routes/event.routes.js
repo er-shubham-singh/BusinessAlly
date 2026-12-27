@@ -82,7 +82,7 @@ router.post(
       subject: `RSVP Confirmed: ${event.title}`,
       badge: "Event Ticket",
       heading: `You're registered for ${event.title}`,
-      intro: "We look forward to seeing you at this BusinessAlly networking event.",
+      intro: "We look forward to seeing you at this PairWork networking event.",
       details: [
         { label: "Event", value: event.title },
         { label: "Date", value: new Date(event.startDate).toDateString() },
@@ -147,10 +147,10 @@ router.post(
       broadcastToAudience({
         audienceTargets: data.audienceTargets,
         title: `Upcoming Event: ${event.title}`,
-        body: event.summary || "Reserve your seat for our latest BusinessAlly event.",
+        body: event.summary || "Reserve your seat for our latest PairWork event.",
         type: "event",
         linkUrl: `/events/${event.slug}`,
-        emailBadge: "BusinessAlly Event",
+        emailBadge: "PairWork Event",
         ctaText: "RSVP Now",
         category: "event",
       }).catch(() => {});

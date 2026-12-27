@@ -107,7 +107,7 @@ export function InvestorOnboardModal({ onSaved }: { onSaved?: () => void }) {
                 </span>
                 <h3 className="mt-4 text-2xl font-semibold text-slate-950">Investor Profile Active</h3>
                 <p className="mt-2 text-sm text-slate-600">
-                  Your investment thesis is now live on BusinessAlly. Explore verified businesses and place bids anytime.
+                  Your investment thesis is now live on PairWork. Explore verified businesses and place bids anytime.
                 </p>
                 <button
                   type="button"

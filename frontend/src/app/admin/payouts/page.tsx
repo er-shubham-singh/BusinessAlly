@@ -64,7 +64,7 @@ function PayoutsInner() {
           <p className="mt-1 text-2xl font-bold">{formatINR(summary.grossInr)}</p>
         </div>
         <div className="ba-card p-4">
-          <p className="text-[11px] text-slate-500">BusinessAlly Commission</p>
+          <p className="text-[11px] text-slate-500">PairWork Commission</p>
           <p className="mt-1 text-2xl font-bold text-[#1d5744] dark:text-emerald-400">{formatINR(summary.commissionInr)}</p>
         </div>
         <div className="ba-card p-4">

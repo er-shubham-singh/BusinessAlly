@@ -89,7 +89,7 @@ router.post(
         name: user.name,
         roleTitle: user.title || "Founder",
         company: user.companyName || `${user.name}'s Venture`,
-        cohort: "BusinessAlly Innovation Alumni",
+        cohort: "PairWork Innovation Alumni",
         originType: "internal",
         email: user.email,
         city: user.city || "Bengaluru",
@@ -104,9 +104,9 @@ router.post(
 
     sendTransactionalEmail({
       to: user.email,
-      subject: "Welcome to BusinessAlly — Verify your email",
+      subject: "Welcome to PairWork — Verify your email",
       badge: "Welcome",
-      heading: `Welcome to BusinessAlly, ${user.name}`,
+      heading: `Welcome to PairWork, ${user.name}`,
       intro: "Your account is ready. Please verify your email address to unlock real-time chat and full workspace features.",
       details: [
         { label: "Account Type", value: role.toUpperCase() },
@@ -235,7 +235,7 @@ const handleFirebaseAuth = asyncHandler(async (req, res) => {
         name: user.name,
         roleTitle: "Founder",
         company: `${user.name}'s Venture`,
-        cohort: "BusinessAlly Innovation Alumni",
+        cohort: "PairWork Innovation Alumni",
         originType: "internal",
         email: user.email,
         city: "Bengaluru",
@@ -322,7 +322,7 @@ router.put(
     if (verificationEmailSent) {
       sendTransactionalEmail({
         to: req.user.email,
-        subject: "Verify your updated BusinessAlly email",
+        subject: "Verify your updated PairWork email",
         badge: "Verification",
         heading: "Confirm your new email address",
         intro: "Please verify your updated email address to keep chat and alerts active.",
@@ -360,7 +360,7 @@ router.post(
     }
     sendTransactionalEmail({
       to: req.user.email,
-      subject: "Verify your BusinessAlly email",
+      subject: "Verify your PairWork email",
       badge: "Verification",
       heading: `Verify your email, ${req.user.name}`,
       intro: "Click the button below to verify your email address and unlock real-time chat and bid notifications.",

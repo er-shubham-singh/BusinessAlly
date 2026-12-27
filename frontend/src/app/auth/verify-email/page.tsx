@@ -48,7 +48,7 @@ function VerifyContent() {
         </h1>
         <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{msg}</p>
         <Link href="/auth/login" className="ba-btn-primary mt-5 inline-block rounded-lg px-6 py-2.5 text-xs font-semibold">
-          Continue to BusinessAlly
+          Continue to PairWork
         </Link>
       </div>
     </div>

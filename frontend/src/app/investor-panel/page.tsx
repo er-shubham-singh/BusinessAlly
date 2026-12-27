@@ -211,7 +211,7 @@ function InvestorQuickLogin() {
       <div className="relative z-10 w-full max-w-[440px]">
         <div className="mb-4 flex items-center justify-between px-1">
           <Link href="/" className="text-base font-bold tracking-tight text-[#0a2e24]">
-            BusinessAlly
+            PairWork
           </Link>
           <Link href="/" className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:border-[#1d5744]">
             <ArrowLeft size={12} /> Home
@@ -1366,7 +1366,7 @@ function InvestorPanelInner() {
                   </div>
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-6 py-4">
-                  <p className="text-xs text-slate-500">Published on /investors for verified business owners.</p>
+                  <p className="text-xs text-slate-500">Shared with verified business owners when you place bids.</p>
                   <button disabled={savingThesis} className="vuronix-gradient-btn h-10 rounded-xl px-5 text-xs font-semibold text-white disabled:opacity-65">
                     {savingThesis ? "Publishing..." : "Save Investor Thesis"}
                   </button>

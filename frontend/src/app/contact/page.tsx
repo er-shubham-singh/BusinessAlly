@@ -23,7 +23,7 @@ export default function ContactPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold text-[#0a2e24] dark:text-slate-50">Contact BusinessAlly</h1>
+      <h1 className="text-3xl font-bold text-[#0a2e24] dark:text-slate-50">Contact PairWork</h1>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
         Questions about onboarding, partnerships, or enterprise plans? Drop us a note.
       </p>

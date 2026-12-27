@@ -68,7 +68,7 @@ export function PushPermissionPrompt() {
       setVisible(false);
       toast(
         token
-          ? "Laptop & mobile bar notifications enabled — even when BusinessAlly is closed!"
+          ? "Laptop & mobile bar notifications enabled — even when PairWork is closed!"
           : "Laptop & mobile notification tray alerts enabled! Add NEXT_PUBLIC_FIREBASE_VAPID_KEY for closed-tab background pushes.",
         "success",
         { title: "Notifications Enabled" }
@@ -102,7 +102,7 @@ export function PushPermissionPrompt() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-tight text-[#0a2e24] dark:text-emerald-400">
-              BusinessAlly
+              PairWork
             </p>
             <h3 className="mt-0.5 text-[15px] font-bold leading-tight text-slate-950 dark:text-slate-50">
               Stay ahead with live alerts

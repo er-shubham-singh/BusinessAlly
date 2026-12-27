@@ -30,8 +30,8 @@ export async function broadcastToAudience({
   body,
   type = "broadcast",
   linkUrl = "/",
-  emailBadge = "BusinessAlly Update",
-  ctaText = "View on BusinessAlly",
+  emailBadge = "PairWork Update",
+  ctaText = "View on PairWork",
   category = "broadcast",
 }) {
   if (!audienceTargets || audienceTargets.length === 0 || audienceTargets.includes("none")) {

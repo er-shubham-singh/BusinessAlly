@@ -10,7 +10,7 @@ const founderSchema = new mongoose.Schema(
     industry: { type: String, default: "SaaS & Enterprise", trim: true },
     cohort: {
       type: String,
-      enum: ["YC Alumni", "BusinessAlly Innovation Alumni", "WTFund", "Other"],
+      enum: ["YC Alumni", "PairWork Innovation Alumni", "BusinessAlly Innovation Alumni", "WTFund", "Other"],
       default: "Other",
     },
     badge: { type: String, default: "" },

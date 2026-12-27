@@ -11,7 +11,7 @@ function escapeHtml(str = "") {
 
 export function buildEnterpriseEmail({
   toEmail,
-  badge = "BusinessAlly Notification",
+  badge = "PairWork Notification",
   heading,
   intro,
   details = [],
@@ -54,7 +54,7 @@ export function buildEnterpriseEmail({
         <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #e2e8f0;border-top:3px solid #0a2e24;border-radius:8px;overflow:hidden;">
           <tr>
             <td style="padding:22px 28px;border-bottom:1px solid #eaeeea;">
-              <span style="font-size:19px;font-weight:700;letter-spacing:-0.02em;color:#0a2e24;">BusinessAlly</span>
+              <span style="font-size:19px;font-weight:700;letter-spacing:-0.02em;color:#0a2e24;">PairWork</span>
               <span style="display:inline-block;margin-left:10px;padding:3px 9px;background:#f2f6f0;color:#1d5744;border:1px solid #dce4c9;border-radius:999px;font-size:11px;font-weight:600;vertical-align:middle;">${escapeHtml(badge)}</span>
             </td>
           </tr>
@@ -84,7 +84,7 @@ export function buildEnterpriseEmail({
           </tr>
           <tr>
             <td style="padding:18px 28px;background:#eef1e8;border-top:1px solid #d7dec9;font-size:11px;line-height:1.6;color:#445c52;">
-              <strong>BusinessAlly</strong> · India's Business, Capital, Consultancy & Growth Platform<br />
+              <strong>PairWork</strong> · India's Business, Capital, Consultancy & Growth Platform<br />
               <a href="${safeSite}" style="color:#0a2e24;text-decoration:none;">${safeSite}</a> ·
               <a href="${unsubUrl}" style="color:#1d5744;text-decoration:underline;">Unsubscribe</a>
             </td>
@@ -97,7 +97,7 @@ export function buildEnterpriseEmail({
 </html>`;
 
   const textLines = [
-    "BusinessAlly",
+    "PairWork",
     "============",
     heading,
     "",

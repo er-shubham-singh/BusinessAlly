@@ -162,7 +162,7 @@ function ChatContent() {
       <main className="flex min-h-screen items-center justify-center bg-[#faf8f4] px-4">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg">
           <MessageCircle size={32} className="mx-auto text-[#1d5744]" />
-          <h1 className="mt-4 text-2xl font-bold text-slate-950">BusinessAlly Chat</h1>
+          <h1 className="mt-4 text-2xl font-bold text-slate-950">PairWork Chat</h1>
           <p className="mt-1.5 text-sm text-slate-600">
             Sign in to message verified businesses, founders, co-founders, and consultants in real time.
           </p>

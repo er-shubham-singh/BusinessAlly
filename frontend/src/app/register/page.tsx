@@ -107,7 +107,7 @@ function RegisterInner() {
 
       <div className="relative z-10 w-full max-w-[460px]">
         <div className="mb-5 flex items-center justify-between px-1">
-          <Link href="/" className="text-lg font-semibold tracking-tight text-slate-900">BusinessAlly</Link>
+          <Link href="/" className="text-lg font-semibold tracking-tight text-slate-900">PairWork</Link>
           <Link href="/" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm hover:border-[#1d5744] hover:text-[#0a2e24]">
             <ArrowLeft size={12} /> Home
           </Link>

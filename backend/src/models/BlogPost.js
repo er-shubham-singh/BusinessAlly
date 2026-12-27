@@ -9,7 +9,7 @@ const blogPostSchema = new mongoose.Schema(
     category: { type: String, required: true, default: "Fundraising" },
     tags: [{ type: String }],
     coverImage: { type: String, default: "", trim: true },
-    authorName: { type: String, default: "BusinessAlly Editorial" },
+    authorName: { type: String, default: "PairWork Editorial" },
     authorRole: { type: String, default: "Research & Insights Desk" },
     readTimeMinutes: { type: Number, default: 5 },
     seoTitle: { type: String, default: "" },

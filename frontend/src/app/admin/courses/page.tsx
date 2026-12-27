@@ -22,7 +22,7 @@ function Inner() {
   const [courses, setCourses] = useState<CourseRow[]>([]);
   const [form, setForm] = useState({
     title: "", subtitle: "", category: "Fundraising & Capital", level: "All Levels",
-    priceInr: "1999", originalPriceInr: "4999", instructorName: "BusinessAlly Faculty",
+    priceInr: "1999", originalPriceInr: "4999", instructorName: "PairWork Faculty",
     thumbnailUrl: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1000&q=80",
     audienceTargets: ["all"],
   });

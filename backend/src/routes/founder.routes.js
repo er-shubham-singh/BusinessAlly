@@ -26,14 +26,14 @@ router.get(
     const [allCount, ycCount, innovationCount, wtfundCount, otherCount] = await Promise.all([
       Founder.countDocuments(baseFilter),
       Founder.countDocuments({ ...baseFilter, $or: [{ cohort: "YC Alumni" }, { badge: "YC Alumni" }] }),
-      Founder.countDocuments({ ...baseFilter, $or: [{ cohort: "BusinessAlly Innovation Alumni" }, { originType: "internal" }] }),
+      Founder.countDocuments({ ...baseFilter, $or: [{ cohort: "PairWork Innovation Alumni" }, { originType: "internal" }] }),
       Founder.countDocuments({ ...baseFilter, cohort: "WTFund" }),
       Founder.countDocuments({ ...baseFilter, cohort: "Other" }),
     ]);
 
     const filter = { ...baseFilter };
     if (tab === "yc") filter.$or = [{ cohort: "YC Alumni" }, { badge: "YC Alumni" }];
-    if (tab === "innovation") filter.$or = [{ cohort: "BusinessAlly Innovation Alumni" }, { originType: "internal" }];
+    if (tab === "innovation") filter.$or = [{ cohort: "PairWork Innovation Alumni" }, { originType: "internal" }];
     if (tab === "wtfund") filter.cohort = "WTFund";
     if (tab === "other") filter.cohort = "Other";
 

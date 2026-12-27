@@ -24,7 +24,7 @@ function getZohoConfig() {
   const apiUrl = String(process.env.ZOHO_EMAIL_API_URL || "https://cpaas.zoho.in/v1.1/email").trim();
   const apiKey = String(process.env.ZOHO_EMAIL_API_KEY || "").trim();
   const fromEmail = String(process.env.ZOHO_EMAIL_FROM || "").trim();
-  const fromName = String(process.env.ZOHO_EMAIL_FROM_NAME || "BusinessAlly").trim();
+  const fromName = String(process.env.ZOHO_EMAIL_FROM_NAME || "PairWork").trim();
   return { apiUrl, apiKey, fromEmail, fromName, configured: Boolean(apiUrl && apiKey && fromEmail) };
 }
 

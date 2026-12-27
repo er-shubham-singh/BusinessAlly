@@ -17,7 +17,7 @@ const eventSchema = new mongoose.Schema(
     coverImage: { type: String, default: "" },
     capacity: { type: Number, default: 200 },
     priceInr: { type: Number, default: 0 },
-    hostName: { type: String, default: "BusinessAlly Community" },
+    hostName: { type: String, default: "PairWork Community" },
     speakers: [{ name: String, role: String, company: String }],
     rsvpCount: { type: Number, default: 0 },
     isFeatured: { type: Boolean, default: false },

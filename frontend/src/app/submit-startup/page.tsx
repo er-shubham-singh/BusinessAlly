@@ -475,7 +475,7 @@ function SubmitStartupInner() {
             <Rocket size={13} /> {editingBiz ? "Edit Business Listing" : "Business Listing Studio"}
           </span>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 md:text-4xl dark:text-slate-50">
-            {editingBiz ? `Update ${editingBiz.name}` : "List your business on BusinessAlly"}
+            {editingBiz ? `Update ${editingBiz.name}` : "List your business on PairWork"}
           </h1>
           <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
             Add your complete company profile, thumbnail, products &amp; services catalog, value proposition, traction metrics, leadership team, and discovery tags.{" "}

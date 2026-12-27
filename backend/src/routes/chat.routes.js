@@ -90,7 +90,7 @@ router.post(
       throw new AppError(
         403,
         "CHAT_UNAVAILABLE",
-        "Direct chat is unavailable because this profile is not linked to a verified BusinessAlly account. Please use Mail outreach instead."
+        "Direct chat is unavailable because this profile is not linked to a verified PairWork account. Please use Mail outreach instead."
       );
     }
 
@@ -184,7 +184,7 @@ router.post(
       sendTransactionalEmail({
         to: receiver.email,
         replyTo: req.user.email,
-        subject: `New message from ${req.user.name} on BusinessAlly`,
+        subject: `New message from ${req.user.name} on PairWork`,
         badge: "Direct Message",
         heading: `${req.user.name} sent you a message`,
         intro: msg.body,
@@ -194,7 +194,7 @@ router.post(
         ],
         ctaText: `Reply to ${req.user.name}`,
         ctaUrl: `/chat?c=${conv._id}`,
-        footnote: "Reply in BusinessAlly Chat — both sides receive instant email notifications on every reply.",
+        footnote: "Reply in PairWork Chat — both sides receive instant email notifications on every reply.",
         category: "chat",
       }).catch(() => {});
     }
@@ -289,11 +289,11 @@ router.post(
         to: receiver.email,
         replyTo: req.user.email,
         subject: isReply
-          ? `${req.user.name} replied to your message on BusinessAlly`
-          : `New message from ${req.user.name} on BusinessAlly`,
+          ? `${req.user.name} replied to your message on PairWork`
+          : `New message from ${req.user.name} on PairWork`,
         badge: isReply ? "New Reply" : "New Message",
         heading: isReply
-          ? `${req.user.name} replied to you on BusinessAlly`
+          ? `${req.user.name} replied to you on PairWork`
           : `${req.user.name} sent you a message`,
         intro: msg.body,
         details: [
@@ -303,7 +303,7 @@ router.post(
         ],
         ctaText: `Reply to ${req.user.name}`,
         ctaUrl: `/chat?c=${conv._id}`,
-        footnote: "Reply in BusinessAlly Chat so your full thread stays synced — both sides get instant email alerts on every reply.",
+        footnote: "Reply in PairWork Chat so your full thread stays synced — both sides get instant email alerts on every reply.",
         category: "chat",
       }).catch(() => {});
     }

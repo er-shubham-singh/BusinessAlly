@@ -45,7 +45,7 @@ function UnsubscribeContent() {
   return (
     <div className="mx-auto max-w-md px-4 py-16">
       <div className="ba-card p-7 text-center">
-        <p className="text-lg font-bold text-[#0a2e24] dark:text-slate-50">BusinessAlly</p>
+        <p className="text-lg font-bold text-[#0a2e24] dark:text-slate-50">PairWork</p>
         {saved ? (
           <>
             <CheckCircle2 className="mx-auto mt-4 h-10 w-10 text-[#1d5744]" />

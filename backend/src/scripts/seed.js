@@ -36,13 +36,13 @@ function futureSlot(daysFromNow, startHour, endHour, allowedPlatform = "both") {
 }
 
 async function run() {
-  console.log(`[SEED] Running BusinessAlly seed script (${DRY_RUN ? "DRY RUN" : "COMMIT"})...`);
+  console.log(`[SEED] Running PairWork seed script (${DRY_RUN ? "DRY RUN" : "COMMIT"})...`);
   await connectDB();
 
   const passwordHash = await bcrypt.hash("Demo@2026!", 10);
 
   const demoUsers = [
-    { name: "Arjun Mehta", email: "admin@businessally.in", role: "admin", companyName: "BusinessAlly", title: "Platform Administrator", city: "Bengaluru", isEmailVerified: true, credits: 9999, projectSlots: 10 },
+    { name: "Arjun Mehta", email: "admin@businessally.in", role: "admin", companyName: "PairWork", title: "Platform Administrator", city: "Bengaluru", isEmailVerified: true, credits: 9999, projectSlots: 10 },
     { name: "Kavya Nair", email: "founder@kavyafin.in", role: "business", companyName: "KavyaFin Technologies", title: "Founder & CEO", city: "Bengaluru", isEmailVerified: true, credits: 500, projectSlots: 2 },
     { name: "Rohan Deshmukh", email: "investor@meridianventures.in", role: "investor", companyName: "Meridian Growth Capital", title: "Managing Partner", city: "Mumbai", isEmailVerified: true, credits: 600, projectSlots: 0 },
     { name: "Dr. Meera Iyer", email: "meera@iyeradvisory.in", role: "consultant", companyName: "Iyer Growth Advisory", title: "Ex-McKinsey Strategy Advisor", city: "Mumbai", isEmailVerified: true, credits: 450, projectSlots: 0 },
@@ -279,12 +279,12 @@ async function run() {
   }
 
   const founders = [
-    { name: "Kavya Nair", roleTitle: "Founder & CEO", company: "KavyaFin Treasury", industry: "FinTech", cohort: "BusinessAlly Innovation Alumni", originType: "internal", email: "founder@kavyafin.in", city: "Bengaluru", stage: "Series A", bio: "Building automated treasury infrastructure for Indian SMEs.", isFeatured: true, linkUser: "business" },
+    { name: "Kavya Nair", roleTitle: "Founder & CEO", company: "KavyaFin Treasury", industry: "FinTech", cohort: "PairWork Innovation Alumni", originType: "internal", email: "founder@kavyafin.in", city: "Bengaluru", stage: "Series A", bio: "Building automated treasury infrastructure for Indian SMEs.", isFeatured: true, linkUser: "business" },
     { name: "Aarav Sharma", roleTitle: "Co-Founder & CEO", company: "StackFlow AI (YC W24)", industry: "AI & Machine Learning", cohort: "YC Alumni", badge: "YC Alumni", originType: "external", email: "aarav@stackflow.ai", city: "Bengaluru", stage: "Seed", bio: "YC W24 alumnus automating developer workflows for fintech engineering teams.", isFeatured: true },
     { name: "Ishita Gupta", roleTitle: "Founder", company: "MediLoop (YC S23)", industry: "HealthTech", cohort: "YC Alumni", badge: "YC Alumni", originType: "external", email: "ishita@mediloop.co", city: "Mumbai", stage: "Series A", bio: "YC S23 founder streamlining diagnostic labs across 9 Indian states.", isFeatured: true },
     { name: "Kabir Sengupta", roleTitle: "Founder & CEO", company: "VoltNest", industry: "Mobility & EV", cohort: "WTFund", badge: "WTFund", originType: "external", email: "kabir@voltnest.in", city: "Pune", stage: "Pre-Seed", bio: "Young founder building smart home EV charging controllers backed by WTFund.", isFeatured: true },
     { name: "Sanya Kapoor", roleTitle: "Founder", company: "KalaVerse", industry: "E-Commerce & D2C", cohort: "WTFund", badge: "WTFund", originType: "external", email: "sanya@kalaverse.in", city: "Jaipur", stage: "Pre-Seed", bio: "Connecting artisan clusters to global interiors marketplaces.", isFeatured: false },
-    { name: "Devansh Kulkarni", roleTitle: "Founder & CEO", company: "VayuGrid Mobility", industry: "Mobility & EV", cohort: "BusinessAlly Innovation Alumni", originType: "internal", email: "hello@vayugrid.in", city: "Pune", stage: "Seed", bio: "Scaling battery swap stations for commercial electric fleets.", isFeatured: false },
+    { name: "Devansh Kulkarni", roleTitle: "Founder & CEO", company: "VayuGrid Mobility", industry: "Mobility & EV", cohort: "PairWork Innovation Alumni", originType: "internal", email: "hello@vayugrid.in", city: "Pune", stage: "Seed", bio: "Scaling battery swap stations for commercial electric fleets.", isFeatured: false },
     { name: "Vikram Rao", roleTitle: "Founder", company: "ShipOrbit", industry: "Logistics & Supply Chain", cohort: "Other", originType: "external", email: "vikram@shiporbit.in", city: "Chennai", stage: "Seed", bio: "Cross-border freight visibility platform serving 400+ exporters.", isFeatured: false },
     { name: "Neha Malhotra", roleTitle: "Founder & MD", company: "CraftLoft D2C", industry: "E-Commerce & D2C", cohort: "Other", originType: "external", email: "care@craftloft.co", city: "Gurugram", stage: "Profitable", bio: "Scaled D2C ergonomic furniture brand to ₹12 Cr profitable revenue.", isFeatured: false },
   ];
@@ -634,11 +634,11 @@ async function run() {
     {
       title: "How Indian Business Owners Are Turning Service Expertise Into Scalable Products",
       excerpt: "Inside the packaging, pricing, and recurring-revenue playbooks helping agencies and consultancies scale cleanly in 2026.",
-      content: `## Productizing High-Trust B2B Services\n\nLeading Indian business owners are pairing **fixed-scope productized offerings with recurring advisory retainers** to build predictable cashflow.\n\n### 1. Showcase Clear Outcomes\nList concrete deliverables, timelines, and transparent ₹ INR pricing so buyers immediately understand value.\n\n### 2. Turn Your Best Playbooks Into Repeatable Templates\nStandardize onboarding, audits, and reporting packs so your team delivers consistent quality at scale.\n\n### 3. Build Peer Partnerships\nNetwork with complementary business owners on BusinessAlly to cross-refer qualified clients.`,
+      content: `## Productizing High-Trust B2B Services\n\nLeading Indian business owners are pairing **fixed-scope productized offerings with recurring advisory retainers** to build predictable cashflow.\n\n### 1. Showcase Clear Outcomes\nList concrete deliverables, timelines, and transparent ₹ INR pricing so buyers immediately understand value.\n\n### 2. Turn Your Best Playbooks Into Repeatable Templates\nStandardize onboarding, audits, and reporting packs so your team delivers consistent quality at scale.\n\n### 3. Build Peer Partnerships\nNetwork with complementary business owners on PairWork to cross-refer qualified clients.`,
       category: "Business Strategy",
       tags: ["Products", "Services", "India"],
       coverImage: "https://images.unsplash.com/photo-1553877522-43269d4ea984?auto=format&fit=crop&w=1000&q=80",
-      authorName: "BusinessAlly Editorial",
+      authorName: "PairWork Editorial",
       readTimeMinutes: 6,
       status: "published",
       publishAt: new Date(Date.now() - 2 * 86400000),
@@ -697,7 +697,7 @@ async function run() {
 
     await Setting.findOneAndUpdate(
       { key: "platform_commission_pct" },
-      { $setOnInsert: { key: "platform_commission_pct", value: 15, description: "Commission % retained by BusinessAlly escrow on consultancy bookings" } },
+      { $setOnInsert: { key: "platform_commission_pct", value: 15, description: "Commission % retained by PairWork escrow on consultancy bookings" } },
       { upsert: true }
     );
 
@@ -706,11 +706,11 @@ async function run() {
       { section: "service", title: "Business Listing & Showcase", subtitle: "Verified visibility across founders, partners & enterprises", body: "Publish your business inside our curated executive marketplace with work-email verification.", order: 2 },
       { section: "service", title: "1:1 Specialist Consultancy", subtitle: "Vetted fractional CFOs, GTM leads & corporate counsel", body: "Book privacy-protected 1:1 sessions with automatic Google Meet / Zoom generation.", order: 3 },
       { section: "service", title: "Co-Founder & Leadership Matching", subtitle: "Connect with CTOs, CFOs, CXOs & functional partners", body: "Strictly separated executive network excluding founder-titled noise.", order: 4 },
-      { section: "testimonial", title: "Kavya Nair", subtitle: "Founder & CEO, KavyaFin Treasury", body: "BusinessAlly helped us connect with fractional CFOs, enterprise advisors, and key leaders in half the time.", order: 1 },
+      { section: "testimonial", title: "Kavya Nair", subtitle: "Founder & CEO, KavyaFin Treasury", body: "PairWork helped us connect with fractional CFOs, enterprise advisors, and key leaders in half the time.", order: 1 },
       { section: "testimonial", title: "Pranav Joshi", subtitle: "CTO & Tech Leader", body: "Clean executive profiles, verified businesses, and zero spam. It feels like a console built for serious operators.", order: 2 },
       { section: "testimonial", title: "Dr. Meera Iyer", subtitle: "Ex-McKinsey Strategy Advisor", body: "My time-slot scheduler, masked contact protection, and automated escrow payouts make advisory effortless.", order: 3 },
       { section: "faq", title: "How do outreach credits work?", subtitle: "Outreach", body: "Credits follow a transparent one-time unlock model: Top Tier (10 credits), Mid Tier (5 credits), and Entry Tier (2 credits). Once unlocked, follow-ups to the same contact & channel are free.", order: 1 },
-      { section: "faq", title: "Why is a work email required for new businesses?", subtitle: "Verification", body: "To protect ecosystem trust and keep the BusinessAlly marketplace authentic, new business accounts and submissions must use an official company domain. Custom domains hosted on Google Workspace or Zoho Mail are fully supported.", order: 2 },
+      { section: "faq", title: "Why is a work email required for new businesses?", subtitle: "Verification", body: "To protect ecosystem trust and keep the PairWork marketplace authentic, new business accounts and submissions must use an official company domain. Custom domains hosted on Google Workspace or Zoho Mail are fully supported.", order: 2 },
       { section: "faq", title: "When do consultancy meeting links unlock?", subtitle: "Consultancy", body: "Meeting links (Google Meet or Zoom) are automatically generated by our scheduler and unlocked 5 minutes before the scheduled start time for both client and consultant.", order: 3 },
       { section: "partner", title: "Iyer Growth Advisory", subtitle: "Advisory Partner", order: 1 },
       { section: "partner", title: "Chawla Legal Counsel", subtitle: "Legal Partner", order: 2 },

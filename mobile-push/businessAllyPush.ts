@@ -18,7 +18,7 @@ export async function ensureBusinessAllyChannel() {
   if (Platform.OS !== "android") return;
   await notifee.createChannel({
     id: ANDROID_CHANNEL_ID,
-    name: "BusinessAlly Alerts",
+    name: "PairWork Alerts",
     description: "Approvals, investor bids, chat messages, and meeting reminders.",
     importance: AndroidImportance.HIGH,
     visibility: AndroidVisibility.PUBLIC,
@@ -62,7 +62,7 @@ async function registerTokenWithBackend(token: string, apiBaseUrl: string, authT
 
 async function displayMobileTrayNotification(message: FirebaseMessagingTypes.RemoteMessage) {
   await ensureBusinessAllyChannel();
-  const title = message.notification?.title || String(message.data?.title || "BusinessAlly");
+  const title = message.notification?.title || String(message.data?.title || "PairWork");
   const body = message.notification?.body || String(message.data?.body || "You have a new update.");
   const link = String(message.data?.link || "/");
   const id = String(message.data?.notificationId || message.messageId || `ba-${Date.now()}`);

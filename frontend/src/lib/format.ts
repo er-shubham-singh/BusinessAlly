@@ -127,18 +127,18 @@ export function buildFirstMessageTemplate({
   targetType?: string;
   targetName?: string;
 }): string {
-  const me = senderName || "a BusinessAlly member";
+  const me = senderName || "a PairWork member";
   if (targetType === "investor") {
-    return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on BusinessAlly. I reviewed your investment thesis and would love to share our business profile and explore a fit.`;
+    return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on PairWork. I reviewed your investment thesis and would love to share our business profile and explore a fit.`;
   }
   if (targetType === "consultant") {
-    return `Hi ${targetName || "there"}, I'm ${me}. I came across your advisory profile on BusinessAlly and would like to discuss a focused consultation.`;
+    return `Hi ${targetName || "there"}, I'm ${me}. I came across your advisory profile on PairWork and would like to discuss a focused consultation.`;
   }
   if (targetType === "cofounder") {
-    return `Hi ${targetName || "there"}, I'm ${me} connecting through Find My Co-Founder on BusinessAlly. Your leadership background looks like a strong fit for what we're building.`;
+    return `Hi ${targetName || "there"}, I'm ${me} connecting through Find My Co-Founder on PairWork. Your leadership background looks like a strong fit for what we're building.`;
   }
   if (targetType === "founder") {
-    return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on BusinessAlly. Really admire your journey—would love to connect and exchange notes.`;
+    return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on PairWork. Really admire your journey—would love to connect and exchange notes.`;
   }
-  return `Hi ${targetName || "there"}, I'm ${me} connecting via BusinessAlly regarding your listing. Would love to explore a potential collaboration.`;
+  return `Hi ${targetName || "there"}, I'm ${me} connecting via PairWork regarding your listing. Would love to explore a potential collaboration.`;
 }

@@ -92,10 +92,10 @@ router.post(
       broadcastToAudience({
         audienceTargets: data.audienceTargets,
         title: `New Insight: ${post.title}`,
-        body: post.excerpt || "Read our latest article on BusinessAlly.",
+        body: post.excerpt || "Read our latest article on PairWork.",
         type: "blog",
         linkUrl: `/blog/${post.slug}`,
-        emailBadge: "BusinessAlly Insights",
+        emailBadge: "PairWork Insights",
         ctaText: "Read Article",
         category: "blog",
       }).catch(() => {});

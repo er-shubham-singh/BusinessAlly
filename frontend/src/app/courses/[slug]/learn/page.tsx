@@ -145,7 +145,7 @@ export default function CourseLearnPlayerPage() {
         <div className="flex min-w-0 items-center gap-3">
           <Link href={`/courses/${course.slug}`} className="text-xs font-semibold text-[#dce4c9] hover:text-white flex items-center gap-1 shrink-0">
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">BusinessAlly</span>
+            <span className="hidden sm:inline">PairWork</span>
           </Link>
           <span className="h-4 w-px bg-white/20" />
           <p className="truncate text-xs font-semibold sm:text-sm">{course.title}</p>
@@ -300,7 +300,7 @@ export default function CourseLearnPlayerPage() {
                 <a href={`/api/v1/courses/${course.slug}/syllabus.pdf`} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 font-semibold hover:bg-[#eef3e8] dark:border-slate-700">
                   Download Syllabus PDF
                 </a>
-                <p className="text-slate-500">Set weekly reminders and pair lessons with a 1:1 consultant review on BusinessAlly.</p>
+                <p className="text-slate-500">Set weekly reminders and pair lessons with a 1:1 consultant review on PairWork.</p>
               </div>
             )}
           </div>

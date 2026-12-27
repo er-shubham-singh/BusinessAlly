@@ -28,7 +28,7 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
     // Avoid duplicate notifications if the browser already auto-displayed `payload.notification`
     if (payload?.notification?.title) return;
 
-    const title = payload?.data?.title || "BusinessAlly";
+    const title = payload?.data?.title || "PairWork";
     const body = payload?.data?.body || "You have a new update.";
     const link = payload?.data?.link || "/";
     const tag = payload?.data?.notificationId || `ba-push-${Date.now()}`;

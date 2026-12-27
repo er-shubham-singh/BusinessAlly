@@ -62,7 +62,7 @@ export function UpcomingMeetingPopup({
     >
       <div className={`flex items-center justify-between px-4 py-2.5 text-xs font-bold ${alert.urgent ? "bg-rose-50 text-rose-900" : "bg-[#eef1e8] text-[#0a2e24]"}`}>
         <span className="inline-flex items-center gap-1.5">
-          <Video size={13} /> BusinessAlly · {alert.urgent ? "Starting in 1 Minute!" : `Starts in ${alert.minutesUntil} Minutes`}
+          <Video size={13} /> PairWork · {alert.urgent ? "Starting in 1 Minute!" : `Starts in ${alert.minutesUntil} Minutes`}
         </span>
         <button type="button" onClick={() => setAlert(null)} className="rounded p-0.5 opacity-75 hover:opacity-100">
           <X size={14} />

@@ -51,7 +51,7 @@ export function PanelAccessGate({
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#faf8f4] px-4 py-10">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg">
-          <p className="text-lg font-semibold text-slate-900">BusinessAlly</p>
+          <p className="text-lg font-semibold text-slate-900">PairWork</p>
           <h1 className="mt-3 text-xl font-bold text-slate-950">Sign in to access {panelTitle}</h1>
           <p className="mt-2 text-sm text-slate-600">
             This workspace is protected by role-based access control.
@@ -155,7 +155,7 @@ export function PanelShell({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-3">
           <Link href="/" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-100">
-            <span className="truncate text-sm font-semibold tracking-tight text-slate-900">BusinessAlly</span>
+            <span className="truncate text-sm font-semibold tracking-tight text-slate-900">PairWork</span>
             <span className="shrink-0 rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
               {title}
             </span>

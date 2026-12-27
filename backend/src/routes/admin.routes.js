@@ -140,7 +140,7 @@ router.post(
 
     let notifTitle = `Update on ${biz.name}`;
     let emailBadge = "Editorial Review";
-    let emailSubject = `[UPDATE] ${biz.name} — BusinessAlly Review`;
+    let emailSubject = `[UPDATE] ${biz.name} — PairWork Review`;
 
     if (decision === "approve") {
       if (biz.hasPendingEdit && biz.pendingChanges) {
@@ -156,7 +156,7 @@ router.post(
       biz.adminComment = comment || "Approved and published.";
       notifTitle = `Approved & Live: ${biz.name}`;
       emailBadge = "Listing Approved";
-      emailSubject = `[APPROVED] ${biz.name} is now live on BusinessAlly`;
+      emailSubject = `[APPROVED] ${biz.name} is now live on PairWork`;
     } else if (decision === "reject") {
       if (biz.hasPendingEdit) {
         biz.pendingChanges = null;
@@ -170,7 +170,7 @@ router.post(
       biz.adminComment = comment || "Please update the requested details and resubmit.";
       notifTitle = `Rejected: ${biz.name}`;
       emailBadge = "Listing Rejected";
-      emailSubject = `[ACTION REQUIRED] ${biz.name} was rejected — BusinessAlly`;
+      emailSubject = `[ACTION REQUIRED] ${biz.name} was rejected — PairWork`;
     } else if (decision === "request_changes" || decision === "needs_changes") {
       biz.reviewStatus = "needs_changes";
       if (biz.status === "pending") biz.status = "rejected";
@@ -181,7 +181,7 @@ router.post(
     } else {
       biz.adminComment = comment;
       notifTitle = `Admin Note on ${biz.name}`;
-      emailSubject = `[NOTE] Admin comment on ${biz.name} — BusinessAlly`;
+      emailSubject = `[NOTE] Admin comment on ${biz.name} — PairWork`;
     }
     await biz.save();
 
@@ -261,7 +261,7 @@ router.post(
       // 3. Email Notification
       emailResult = await sendTransactionalEmail({
         to: biz.ownerId.email,
-        subject: `Action needed on ${biz.name} — BusinessAlly Review`,
+        subject: `Action needed on ${biz.name} — PairWork Review`,
         badge: "Action Needed",
         heading: `Please review feedback on ${biz.name}`,
         intro: cleanComment,
@@ -485,7 +485,7 @@ router.put(
       // 3. Email Notification
       sendTransactionalEmail({
         to: business.ownerId.email,
-        subject: `Your listing "${business.name}" was updated — BusinessAlly`,
+        subject: `Your listing "${business.name}" was updated — PairWork`,
         badge: "Listing Updated",
         heading: `Admin updated ${business.name}`,
         intro: noteText,
@@ -723,7 +723,7 @@ router.patch(
       }).catch(() => {});
       sendTransactionalEmail({
         to: refreshed.ownerId.email,
-        subject: `Bid settings updated for ${refreshed.name} — BusinessAlly`,
+        subject: `Bid settings updated for ${refreshed.name} — PairWork`,
         badge: "Admin Update",
         heading: `Bid Settings Updated: ${refreshed.name}`,
         intro: summaryText,

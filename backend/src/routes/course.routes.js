@@ -54,7 +54,7 @@ router.get(
     doc.pipe(res);
 
     doc.rect(0, 0, doc.page.width, 6).fill("#0a2e24");
-    doc.fillColor("#0a2e24").fontSize(22).text("BusinessAlly", 50, 36);
+    doc.fillColor("#0a2e24").fontSize(22).text("PairWork", 50, 36);
     doc.fontSize(10).fillColor("#445c52").text("EXECUTIVE LEARNING SYLLABUS", 50, 62);
     doc.moveDown(2);
 
@@ -83,7 +83,7 @@ router.get(
     });
 
     doc.moveDown(2);
-    doc.fillColor("#64748b").fontSize(9).text("BusinessAlly · https://www.businessally.in", { align: "center" });
+    doc.fillColor("#64748b").fontSize(9).text("PairWork · https://www.businessally.in", { align: "center" });
     doc.end();
   })
 );
@@ -268,7 +268,7 @@ router.post(
       broadcastToAudience({
         audienceTargets: data.audienceTargets,
         title: `New Course: ${course.title}`,
-        body: course.subtitle || "Explore this new BusinessAlly masterclass.",
+        body: course.subtitle || "Explore this new PairWork masterclass.",
         type: "course",
         linkUrl: `/courses/${course.slug}`,
         emailBadge: "New Course",

@@ -18,7 +18,7 @@ export const env = {
   smtpSecure: process.env.SMTP_SECURE === "true",
   smtpUser: process.env.SMTP_USER || "",
   smtpPass: process.env.SMTP_PASS || "",
-  smtpFrom: process.env.SMTP_FROM || "BusinessAlly <noreply@businessally.in>",
+  smtpFrom: process.env.SMTP_FROM || "PairWork <noreply@pairwork.cv>",
   fcmServerKey: process.env.FCM_SERVER_KEY || "",
   googleMeetBaseUrl: (process.env.GOOGLE_MEET_BASE_URL || "https://meet.google.com").replace(/\/+$/, ""),
   zoomBaseUrl: (process.env.ZOOM_BASE_URL || "https://zoom.us/j").replace(/\/+$/, ""),

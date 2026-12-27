@@ -201,10 +201,10 @@ export function startSchedulers() {
           await broadcastToAudience({
             audienceTargets: post.audienceTargets,
             title: `New Insight: ${post.title}`,
-            body: post.excerpt || "A new article is now live on the BusinessAlly Insights blog.",
+            body: post.excerpt || "A new article is now live on the PairWork Insights blog.",
             type: "blog",
             linkUrl: `/blog/${post.slug}`,
-            emailBadge: "BusinessAlly Insights",
+            emailBadge: "PairWork Insights",
             ctaText: "Read Article",
             category: "blog",
           });

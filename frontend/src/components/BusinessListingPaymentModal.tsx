@@ -148,7 +148,7 @@ export function BusinessListingPaymentModal({
           key: orderRes.keyId,
           amount: orderRes.amountPaise,
           currency: orderRes.currency || "INR",
-          name: "BusinessAlly",
+          name: "PairWork",
           description: `Business Listing Fee — ${business.name}`,
           order_id: orderRes.orderId,
           prefill: { name: user?.name || "", email: user?.email || "" },

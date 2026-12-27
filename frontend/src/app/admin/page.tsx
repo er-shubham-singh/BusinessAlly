@@ -55,7 +55,7 @@ function AdminOverview() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#0a2e24] dark:text-slate-50">BusinessAlly Admin Console</h1>
+          <h1 className="text-xl font-bold text-[#0a2e24] dark:text-slate-50">PairWork Admin Console</h1>
           <p className="text-xs text-slate-500">Executive platform metrics, approvals, escrow ledger &amp; publishing.</p>
         </div>
         <div className="flex flex-wrap gap-2">

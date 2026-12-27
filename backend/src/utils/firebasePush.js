@@ -113,7 +113,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
           message: {
             token,
             notification: {
-              title: String(title || "BusinessAlly"),
+              title: String(title || "PairWork"),
               body: String(body || ""),
             },
             // React Native Android notification channel & styling (shows in mobile drawer!)
@@ -135,7 +135,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
               headers: { "apns-priority": "10" },
               payload: {
                 aps: {
-                  alert: { title: String(title || "BusinessAlly"), body: String(body || "") },
+                  alert: { title: String(title || "PairWork"), body: String(body || "") },
                   sound: "default",
                   badge: 1,
                   "mutable-content": 1,
@@ -146,7 +146,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
             webpush: {
               headers: { Urgency: "high", TTL: "86400" },
               notification: {
-                title: String(title || "BusinessAlly"),
+                title: String(title || "PairWork"),
                 body: String(body || ""),
                 icon: buildAbsoluteLink("/icon.svg"),
                 badge: buildAbsoluteLink("/icon.svg"),
@@ -159,7 +159,7 @@ export async function sendPushToTokens(tokens, { title, body, link = "/", data =
             },
             data: Object.entries({
               ...data,
-              title: String(title || "BusinessAlly"),
+              title: String(title || "PairWork"),
               body: String(body || ""),
               link,
             }).reduce((acc, [k, v]) => {

@@ -37,7 +37,7 @@ const businessSchema = new mongoose.Schema(
     lifecycleStage: { type: String, enum: LIFECYCLE_STAGES, default: "Early Revenue" },
     fundingRound: { type: String, enum: FUNDING_ROUNDS, default: "Bootstrapped" },
     originType: { type: String, enum: ["internal", "external"], default: "internal" },
-    cohort: { type: String, default: "BusinessAlly Innovation Alumni" },
+    cohort: { type: String, default: "PairWork Innovation Alumni" },
     city: { type: String, default: "Bengaluru" },
     country: { type: String, default: "India" },
     foundedYear: { type: Number, default: 2024 },

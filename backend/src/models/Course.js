@@ -28,7 +28,7 @@ const courseSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     category: { type: String, required: true },
     level: { type: String, enum: ["Beginner", "Intermediate", "Advanced", "All Levels"], default: "All Levels" },
-    instructorName: { type: String, default: "BusinessAlly Faculty" },
+    instructorName: { type: String, default: "PairWork Faculty" },
     instructorTitle: { type: String, default: "Startup Operator & Advisor" },
     priceInr: { type: Number, required: true, default: 1999 },
     originalPriceInr: { type: Number, default: 4999 },

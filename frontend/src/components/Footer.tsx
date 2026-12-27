@@ -28,7 +28,7 @@ export function Footer() {
           <div>
             <Link href="/" className="inline-flex items-center whitespace-nowrap">
               <span className="text-lg font-semibold tracking-tight text-[#0a2e24]">
-                BusinessAlly
+                PairWork
               </span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-[#445c52]">
@@ -39,7 +39,6 @@ export function Footer() {
             <p className="text-sm font-semibold text-[#0a2e24]">Marketplace</p>
             <div className="mt-3 flex flex-col gap-2 text-sm text-[#445c52]">
               <Link href="/businesses" className="transition hover:text-[#0a2e24]">Explore Business</Link>
-              <Link href="/investors" className="transition hover:text-[#0a2e24]">Explore Investors</Link>
               <Link href="/founders" className="transition hover:text-[#0a2e24]">Explore Founder</Link>
               <Link href="/co-founders" className="transition hover:text-[#0a2e24]">Find My Co-Founder</Link>
               <Link href="/consultancy" className="transition hover:text-[#0a2e24]">Explore Consultants</Link>
@@ -82,7 +81,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-10 flex flex-col justify-between gap-3 border-t border-[#d7dec9] pt-6 text-xs text-[#546d62] sm:flex-row">
-          <span>© 2026 BusinessAlly. All rights reserved.</span>
+          <span>© 2026 PairWork. All rights reserved.</span>
           <div className="flex flex-wrap gap-4">
             <Link href="/privacy" className="hover:text-[#0a2e24]">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-[#0a2e24]">Terms of Service</Link>

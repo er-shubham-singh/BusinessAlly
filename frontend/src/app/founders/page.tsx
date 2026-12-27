@@ -78,7 +78,7 @@ function FoundersContent() {
   const tabs = [
     { id: "all", label: "All", count: tabCounts.all },
     { id: "yc", label: "YC Alumni", count: tabCounts.yc },
-    { id: "innovation", label: "BusinessAlly Innovation Alumni", count: tabCounts.innovation },
+    { id: "innovation", label: "PairWork Innovation Alumni", count: tabCounts.innovation },
     { id: "wtfund", label: "WTFund", count: tabCounts.wtfund },
     { id: "other", label: "Other", count: tabCounts.other },
   ];

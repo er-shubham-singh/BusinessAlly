@@ -35,7 +35,7 @@ export function buildGoogleCalendarUrl({
 }) {
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: title || "BusinessAlly Consultation",
+    text: title || "PairWork Consultation",
     details: details || "",
   });
   if (startDate && endDate) {
@@ -84,8 +84,8 @@ async function createRealGoogleMeet({ topic, description, startDate, endDate, at
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          summary: topic || "BusinessAlly Consultation",
-          description: description || "Auto-generated Google Meet session via BusinessAlly.",
+          summary: topic || "PairWork Consultation",
+          description: description || "Auto-generated Google Meet session via PairWork.",
           start: { dateTime: new Date(startDate).toISOString(), timeZone: "Asia/Kolkata" },
           end: { dateTime: new Date(endDate || new Date(startDate).getTime() + 3600000).toISOString(), timeZone: "Asia/Kolkata" },
           attendees: validAttendees,
@@ -138,7 +138,7 @@ async function createRealZoomMeeting({ topic, startDate, durationMinutes = 60 })
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        topic: topic || "BusinessAlly Consultation",
+        topic: topic || "PairWork Consultation",
         type: 2,
         start_time: new Date(startDate || Date.now()).toISOString(),
         duration: Math.max(30, Number(durationMinutes || 60)),
@@ -187,13 +187,13 @@ export async function generateConsultationMeeting({
       meetingUrl = realZoom;
       meetingProviderNote = "Auto-generated native Zoom meeting — shared with both sides.";
     } else {
-      meetingUrl = `https://meet.jit.si/BusinessAlly-Zoom-${shortId}`;
+      meetingUrl = `https://meet.jit.si/PairWork-Zoom-${shortId}`;
       meetingProviderNote = "Shared instant video room (same link for both sides). Add ZOOM_* keys for native Zoom links.";
     }
   } else {
     const realGoogle = await createRealGoogleMeet({
       topic,
-      description: `BusinessAlly Google Meet Consultation\nConsultant: ${consultantName}\nClient: ${clientName}`,
+      description: `PairWork Google Meet Consultation\nConsultant: ${consultantName}\nClient: ${clientName}`,
       startDate: start,
       endDate: end,
       attendeeEmails,
@@ -204,7 +204,7 @@ export async function generateConsultationMeeting({
       nativeCalendarUrl = realGoogle.calendarEventUrl || "";
       meetingProviderNote = "Auto-generated native Google Meet link — invite sent to both emails.";
     } else {
-      meetingUrl = `https://meet.jit.si/BusinessAlly-Meet-${shortId}`;
+      meetingUrl = `https://meet.jit.si/PairWork-Meet-${shortId}`;
       meetingProviderNote = "Shared instant video room (same link for both sides). Verify GOOGLE_* OAuth keys for native Google Meet.";
     }
   }
@@ -213,7 +213,7 @@ export async function generateConsultationMeeting({
     nativeCalendarUrl ||
     buildGoogleCalendarUrl({
       title: topic,
-      details: `BusinessAlly ${safePlatform === "zoom" ? "Zoom" : "Google Meet"} Consultation\nConsultant: ${consultantName}\nClient: ${clientName}\nJoin Link: ${meetingUrl}`,
+      details: `PairWork ${safePlatform === "zoom" ? "Zoom" : "Google Meet"} Consultation\nConsultant: ${consultantName}\nClient: ${clientName}\nJoin Link: ${meetingUrl}`,
       startDate: start,
       endDate: end,
       attendeeEmails,

@@ -1,119 +1,235 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import {
+  Award,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  ChevronRight,
+  CircleDollarSign,
+  Plus,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
+import { useUI } from "@/lib/ui-context";
 
 const quickActions = [
-  { label: "Discover businesses", href: "/businesses" },
+  { label: "Explore businesses", href: "/businesses" },
   { label: "Browse products", href: "/businesses?offeringType=Products" },
   { label: "Browse services", href: "/businesses?offeringType=Services" },
-  { label: "Explore founders", href: "/founders" },
-  { label: "Find my co-founder", href: "/co-founders" },
   { label: "1:1 consultants", href: "/consultancy" },
-  { label: "Networking events", href: "/events" },
   { label: "Courses", href: "/courses" },
-  { label: "List your business", href: "/submit-startup" },
-  { label: "Consultants dashboard", href: "/consultancy-panel" },
+  { label: "Networking events", href: "/events" },
+  { label: "Find my co-founder", href: "/co-founders" },
 ];
 
 export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
   const { user } = useAuth();
+  const { counts } = useUI();
+
+  const businessCount = totalLive || counts.businesses || 0;
+  const memberTotal = Math.max(
+    businessCount + (counts.founders || 0) + (counts.investors || 0) + (counts.consultants || 0),
+    10
+  );
 
   return (
-    <section className="section-white pb-6 pt-4 sm:pb-8 sm:pt-5">
-      <div className="mx-auto max-w-[1440px] px-3 sm:px-6">
-        <div className="ia-console-hero relative overflow-hidden rounded-2xl border border-slate-200/90 bg-[#f0f3ee]">
-          <span aria-hidden="true" className="pointer-events-none absolute left-[49%] top-[14%] h-5 w-5 rounded-full bg-[#3b6fd8] opacity-90" />
-          <span aria-hidden="true" className="pointer-events-none absolute left-[42%] top-[56%] h-6 w-6 rounded-full bg-[#f5bd2a] opacity-90" />
-          <span aria-hidden="true" className="pointer-events-none absolute right-[10%] top-[28%] h-10 w-10 rounded-full bg-[#4fa068] opacity-85" />
-          <span aria-hidden="true" className="pointer-events-none absolute bottom-[12%] right-[17%] h-3.5 w-3.5 rounded-full bg-[#dc533d] opacity-90" />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 120 110"
-            className="pointer-events-none absolute right-[14%] top-[4%] hidden h-28 w-28 text-slate-600/70 sm:block dark:text-[#dce4c9]/40"
-            fill="none"
-          >
-            <path d="M58 10L98 62H18L58 10Z" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M58 10V92" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M58 92L98 62" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2.5 3" />
-          </svg>
+    <section className="section-white">
+      {/* Clean Breadcrumb / Status Strip matching reference */}
+      <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0b1914]">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2 text-xs text-slate-500 sm:px-6 lg:px-8">
+          <span className="shrink-0 font-medium text-[#0a2e24] dark:text-[#dce4c9]">Home</span>
+          <ChevronRight size={12} className="shrink-0 text-slate-400" />
+          <span className="shrink-0">Verified Ecosystem</span>
+          <ChevronRight size={12} className="shrink-0 text-slate-400" />
+          <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+            {user?.name
+              ? `Welcome back, ${user.name}`
+              : "Businesses, Investors, Founders & Consultants"}
+          </span>
+        </div>
+      </div>
 
-          <div className="relative grid lg:grid-cols-[1.45fr_0.95fr]">
-            <div className="px-6 py-8 sm:px-10 sm:py-11 lg:px-16 lg:py-14">
-              <p className="text-sm font-medium text-slate-600">
-                {user?.name ? `Welcome, ${user.name}` : "Welcome to BusinessAlly"}
-              </p>
+      {/* Full-Bleed Dark Forest Pine Hero Banner matching reference */}
+      <div className="relative overflow-hidden bg-[#061f18] text-white">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 75% 30%, rgba(158, 224, 181, 0.38), transparent 42%), radial-gradient(circle at 18% 80%, rgba(79, 160, 104, 0.28), transparent 45%), linear-gradient(rgba(220,228,201,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(220,228,201,0.08) 1px, transparent 1px)",
+            backgroundSize: "100% 100%, 100% 100%, 44px 44px, 44px 44px",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061f18] via-[#0a2e24]/92 to-[#061f18]/80"
+        />
 
-              <h1 className="mt-2.5 max-w-xl text-[1.95rem] font-normal leading-[1.18] tracking-tight text-slate-900 sm:text-[2.45rem]">
-                {totalLive > 0
-                  ? `Discover ${totalLive}+ verified businesses, products, services & consultants`
-                  : "Discover verified businesses, products, services & consultants"}
-              </h1>
-
-              <ul className="mt-6 space-y-3 text-sm text-slate-700 sm:text-[15px]">
-                <li className="flex items-center gap-3">
-                  <Check size={17} strokeWidth={2.4} className="ia-console-check shrink-0 text-[#1d6f42]" />
-                  <span>Showcase your business, products &amp; services to verified peers</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check size={17} strokeWidth={2.4} className="ia-console-check shrink-0 text-[#1d6f42]" />
-                  <span>Network with founders, business owners &amp; executive co-founders</span>
-                </li>
-                <li className="flex items-center gap-3">
-                  <Check size={17} strokeWidth={2.4} className="ia-console-check shrink-0 text-[#1d6f42]" />
-                  <span>Book 1-on-1 consultants with Google Meet &amp; Zoom scheduling</span>
-                </li>
-              </ul>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/businesses"
-                  className="vuronix-gradient-btn inline-flex h-10 items-center justify-center rounded-full px-6 text-sm font-medium text-white transition hover:opacity-95"
-                >
-                  Discover businesses
-                </Link>
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_390px] lg:gap-12 lg:px-8">
+          {/* Left Hero Column */}
+          <div className="min-w-0">
+            {/* Brand Crest Card + Accolade Pills */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[#0a2e24] shadow-md">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-extrabold text-[#dce4c9]">
+                  PW
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[11px] font-extrabold tracking-tight">PairWork</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-wider text-[#1d5744]">
+                    All-Business Network
+                  </p>
+                </div>
               </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4c9]/35 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#dce4c9] backdrop-blur-xs">
+                <Award size={13} /> Admin-Verified Listings
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4c9]/35 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#dce4c9] backdrop-blur-xs">
+                <Sparkles size={13} className="text-amber-300" /> Built for Every Industry
+              </span>
             </div>
 
-            <div className="ia-console-divider flex flex-col justify-center border-t border-slate-300/70 px-6 py-7 sm:px-10 lg:border-l lg:border-t-0 lg:px-12 lg:py-14">
-              <p className="text-xs font-medium text-slate-600">Other options</p>
+            {/* Category Pill */}
+            <div className="mt-6">
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                India&apos;s Business, Investor &amp; Advisory Hub
+              </span>
+            </div>
 
-              <div className="mt-4">
-                <p className="max-w-xs text-sm text-slate-800">
-                  List your business along with your products &amp; services catalog
-                </p>
-                <Link
-                  href="/submit-startup"
-                  className="ia-console-outline-btn mt-2.5 inline-flex h-9 items-center rounded-full border border-slate-300 bg-white/75 px-4 text-xs font-semibold text-[#124034] transition hover:border-[#124034] hover:bg-white"
-                >
-                  List your business
-                </Link>
+            {/* Big Two-Tone Headline */}
+            <h1 className="mt-4 max-w-2xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+              One Verified Platform for{" "}
+              <span className="text-[#9ee0b5]">
+                Businesses, Investors &amp; Consultants
+              </span>
+            </h1>
+
+            {/* 2 Crisp Checkmark Highlights */}
+            <ul className="mt-5 max-w-xl space-y-3">
+              <li className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
+                <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#9ee0b5]" />
+                <span>
+                  Register any business with products &amp; services, receive verified investor bids, and get instant email &amp; mobile alerts.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
+                <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#9ee0b5]" />
+                <span>
+                  Connect directly with founders, angels, VCs, family offices, RBF lenders, banks/NBFCs &amp; 1-on-1 specialist advisors.
+                </span>
+              </li>
+            </ul>
+
+            {/* Social Proof Strip */}
+            <div className="mt-7 flex flex-wrap items-center gap-4 text-xs text-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div className="flex -space-x-2">
+                  {["KN", "RD", "MI"].map((ini, idx) => (
+                    <span
+                      key={ini}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-[#0a2e24] ring-2 ring-[#0a2e24] ${
+                        idx === 0 ? "bg-[#dce4c9]" : idx === 1 ? "bg-[#9ee0b5]" : "bg-amber-200"
+                      }`}
+                    >
+                      {ini}
+                    </span>
+                  ))}
+                </div>
+                <span>
+                  Join <strong className="text-white">{memberTotal.toLocaleString("en-IN")}+</strong> verified members
+                </span>
               </div>
 
-              <div className="mt-6">
-                <p className="max-w-xs text-sm text-slate-800">
-                  Book 1-on-1 guidance from verified industry consultants
-                </p>
-                <Link
-                  href="/consultancy"
-                  className="ia-console-outline-btn mt-2.5 inline-flex h-9 items-center rounded-full border border-slate-300 bg-white/75 px-4 text-xs font-semibold text-[#124034] transition hover:border-[#124034] hover:bg-white"
-                >
-                  Explore consultants
-                </Link>
+              <span className="hidden h-4 w-px bg-white/25 sm:inline-block" />
+
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star key={n} size={14} className="fill-amber-400 text-amber-400" />
+                  ))}
+                </div>
+                <strong className="text-white">4.8/5</strong>
+                <span className="text-slate-300">network rating</span>
               </div>
             </div>
           </div>
-        </div>
 
-        <div className="mt-5 hidden flex-wrap items-center gap-2.5 px-1 md:flex">
+          {/* Right Floating White Action Card (matching reference) */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 text-slate-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] sm:p-7 dark:border-white/15 dark:bg-[#0e1f19] dark:text-slate-100">
+            <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+              Grow your business today!
+            </h2>
+
+            <div className="mt-5 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <Building2 size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Verified Businesses</p>
+                  <p className="text-sm font-bold text-slate-950 dark:text-white">
+                    {businessCount}+ Registered Listings
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <CircleDollarSign size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Active Investors</p>
+                  <p className="text-sm font-bold text-slate-950 dark:text-white">
+                    {counts.investors || 0}+ Capital Partners
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <Briefcase size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Specialist Advisors</p>
+                  <p className="text-sm font-bold text-slate-950 dark:text-white">
+                    {counts.consultants || 0}+ Experts Ready
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-2.5">
+              <Link
+                href="/businesses"
+                className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-950 transition hover:border-[#0a2e24] hover:bg-[#eef1e8]/60 dark:border-slate-700 dark:bg-transparent dark:text-white"
+              >
+                Explore Deals
+              </Link>
+              <Link
+                href="/submit-startup"
+                className="vuronix-gradient-btn inline-flex h-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold text-white transition hover:-translate-y-0.5"
+              >
+                <Plus size={14} /> List Business
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Action Pill Strip */}
+      <div className="border-b border-slate-200 bg-white py-3.5 dark:border-slate-800 dark:bg-[#0b1914]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 sm:px-6 lg:px-8">
           {quickActions.map((action) => (
             <Link
               key={action.label}
               href={action.href}
-              className="ia-console-outline-btn inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-[#1d5744] hover:bg-[#f2f5ec]"
+              className="ia-console-outline-btn inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-200 bg-[#faf8f4] px-3.5 text-xs font-medium text-slate-800 transition hover:border-[#1d5744] hover:bg-[#eef1e8]"
             >
-              <Plus size={14} className="ia-console-check text-[#1d5744]" />
+              <Plus size={13} className="text-[#1d5744]" />
               <span>{action.label}</span>
             </Link>
           ))}

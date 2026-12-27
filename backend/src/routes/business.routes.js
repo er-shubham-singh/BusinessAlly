@@ -50,6 +50,9 @@ router.get(
       q = "",
       stage = "",
       industry = "",
+      industries = "",
+      category = "",
+      categories = "",
       offeringType = "",
       fundingRound = "",
       sort = "featured",
@@ -57,9 +60,27 @@ router.get(
       limit = 12,
     } = req.query;
 
+    const toList = (val) => {
+      if (!val) return [];
+      const arr = Array.isArray(val) ? val : [val];
+      return [...new Set(arr.flatMap((v) => String(v).split(",")).map((s) => s.trim()).filter(Boolean))];
+    };
+
     const filter = { status: "approved" };
     if (stage) filter.lifecycleStage = stage;
-    if (industry) filter.industry = industry;
+    const selectedCategories = [
+      ...new Set([
+        ...toList(industry),
+        ...toList(industries),
+        ...toList(category),
+        ...toList(categories),
+      ]),
+    ];
+    if (selectedCategories.length === 1) {
+      filter.industry = selectedCategories[0];
+    } else if (selectedCategories.length > 1) {
+      filter.industry = { $in: selectedCategories };
+    }
     if (offeringType) filter.offeringType = offeringType;
     if (fundingRound) filter.fundingRound = fundingRound;
     if (q) {
@@ -465,7 +486,7 @@ router.post(
       lifecycleStage: sanitized.lifecycleStage || "Early Revenue",
       fundingRound: sanitized.fundingRound || "Bootstrapped",
       originType: "internal",
-      cohort: sanitized.cohort || "BusinessAlly Innovation Alumni",
+      cohort: sanitized.cohort || "PairWork Innovation Alumni",
       city: sanitized.city || req.user.city || "Bengaluru",
       country: sanitized.country || "India",
       foundedYear: sanitized.foundedYear || new Date().getFullYear(),
@@ -522,7 +543,7 @@ router.post(
         roleTitle: business.founderTitle,
         company: business.name,
         industry: business.industry,
-        cohort: "BusinessAlly Innovation Alumni",
+        cohort: "PairWork Innovation Alumni",
         originType: "internal",
         email: business.workEmail,
         city: business.city,
@@ -541,7 +562,7 @@ router.post(
         intro:
           paymentStatus === "free_coupon"
             ? `${business.name} was unlocked at ₹0 using coupon ${listingCouponCode} and submitted for Admin Approval.`
-            : `${business.name} has been submitted for editorial verification by the BusinessAlly team.`,
+            : `${business.name} has been submitted for editorial verification by the PairWork team.`,
         details: [
           { label: "Business Name", value: business.name },
           { label: "Industry", value: business.industry },
@@ -676,7 +697,7 @@ router.put(
           }).catch(() => {});
           sendTransactionalEmail({
             to: owner.email,
-            subject: `Your listing "${business.name}" was updated — BusinessAlly`,
+            subject: `Your listing "${business.name}" was updated — PairWork`,
             badge: "Listing Updated",
             heading: `Admin updated ${business.name}`,
             intro: bodyText,

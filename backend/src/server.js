@@ -65,7 +65,7 @@ app.use("/api/v1", apiLimiter);
 app.get("/api/v1/health", (req, res) => {
   res.json({
     success: true,
-    service: "BusinessAlly API",
+    service: "PairWork API",
     version: "1.0.0",
     domain: env.publicSiteUrl,
     timestamp: new Date().toISOString(),
@@ -102,7 +102,7 @@ async function start() {
     await connectDB();
     startSchedulers();
     httpServer.listen(env.port, () => {
-      console.log(`[SERVER] BusinessAlly API running on http://localhost:${env.port}`);
+      console.log(`[SERVER] PairWork API running on http://localhost:${env.port}`);
     });
   } catch (err) {
     console.error("[SERVER:FATAL]", err);

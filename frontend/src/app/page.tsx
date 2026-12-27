@@ -158,8 +158,11 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
             <div>
               <p className="text-sm font-semibold text-[#124034]">Core platform pillars</p>
-              <h2 className="mt-2 text-3xl font-semibold text-slate-950 md:text-4xl">
-                Built for discovery, networking &amp; consulting
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 md:text-4xl">
+                From Discovery to Growth:{" "}
+                <span className="text-[#1d5744] dark:text-[#9ee0b5]">
+                  The Complete Business Ecosystem
+                </span>
               </h2>
             </div>
             <Link href="/businesses" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-800 hover:text-[#0a2e24]">
@@ -283,7 +286,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-5 md:px-8">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-[#1d5744]">BusinessAlly Academy</p>
+                <p className="text-sm font-semibold text-[#1d5744]">PairWork Academy</p>
                 <h2 className="mt-2 text-3xl font-semibold text-slate-950 md:text-4xl">Featured courses</h2>
               </div>
               <Link href="/courses" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-[#0a2e24]">

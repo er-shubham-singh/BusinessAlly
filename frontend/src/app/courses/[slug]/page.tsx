@@ -1,9 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Download, PlayCircle, Star, Clock, Users } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Download,
+  MessageCircle,
+  PlayCircle,
+  Sparkles,
+  Star,
+  Tag,
+  Wallet,
+} from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatINR } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
@@ -27,7 +42,18 @@ interface CourseDetail {
   enrolledCount: number;
   totalDurationHours: number;
   whatYouWillLearn: string[];
-  sections: { _id: string; title: string; lectures: { _id: string; title: string; durationMinutes: number; isFreePreview: boolean }[] }[];
+  sections: {
+    _id: string;
+    title: string;
+    lectures: { _id: string; title: string; durationMinutes: number; isFreePreview: boolean }[];
+  }[];
+}
+
+function splitHeadline(title: string): [string, string] {
+  const words = title.trim().split(/\s+/);
+  if (words.length <= 3) return [title, ""];
+  const cut = Math.ceil(words.length * 0.55);
+  return [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
 }
 
 export default function CourseDetailPage() {
@@ -35,11 +61,15 @@ export default function CourseDetailPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { toast } = useUI();
+
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [coupon, setCoupon] = useState("");
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [openModule, setOpenModule] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
+  const [tipDismissed, setTipDismissed] = useState(false);
 
   useEffect(() => {
     apiFetch<{ course: CourseDetail; isEnrolled: boolean }>(`/courses/${slug}`)
@@ -50,17 +80,22 @@ export default function CourseDetailPage() {
       .finally(() => setLoading(false));
   }, [slug]);
 
+  const totalLectures = useMemo(() => {
+    if (!course?.sections) return 0;
+    return course.sections.reduce((sum, s) => sum + (s.lectures?.length || 0), 0);
+  }, [course]);
+
   const enroll = async () => {
     if (!course) return;
     if (!user) {
-      router.push("/auth/login");
+      router.push(`/login?next=${encodeURIComponent(`/courses/${course.slug}`)}`);
       return;
     }
     setEnrolling(true);
     try {
       await apiFetch(`/courses/${course._id}/enroll`, {
         method: "POST",
-        body: JSON.stringify({ couponCode: coupon }),
+        body: JSON.stringify({ couponCode: coupon.trim().toUpperCase() }),
       });
       toast("Enrolled successfully! Opening learning player...", "success");
       router.push(`/courses/${course.slug}/learn`);
@@ -71,117 +106,452 @@ export default function CourseDetailPage() {
     }
   };
 
-  if (loading) return <BrandLoader />;
-  if (!course) return <div className="py-20 text-center text-sm">Course not found.</div>;
+  if (loading) return <BrandLoader label="Loading program details..." />;
+  if (!course) return <div className="py-20 text-center text-sm text-slate-600">Course not found.</div>;
+
+  const [headlineLead, headlineAccent] = splitHeadline(course.title);
+  const discountPct =
+    course.originalPriceInr > course.priceInr
+      ? Math.round(((course.originalPriceInr - course.priceInr) / course.originalPriceInr) * 100)
+      : 0;
+  const ratingVal = Number(course.rating || 4.8).toFixed(1);
+  const fullStars = Math.round(Number(course.rating || 4.8));
+
+  const heroBullets = [
+    course.subtitle || "Master practical frameworks taught by experienced business leaders and operators.",
+    course.whatYouWillLearn?.[0]
+      ? `${course.whatYouWillLearn[0]}${course.whatYouWillLearn[1] ? ` — plus ${course.whatYouWillLearn[1].toLowerCase()}` : ""}`
+      : `Lifetime access to ${totalLectures || 12}+ HD lessons, case studies, and downloadable PDF syllabus.`,
+  ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      <Link href="/courses" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1d5744] hover:underline">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to Courses
-      </Link>
+    <div className="min-h-screen bg-[#faf8f4] dark:bg-[#081410]">
+      {/* Clean Breadcrumb Bar */}
+      <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0b1914]">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5 text-xs text-slate-500 sm:px-6 lg:px-8">
+          <Link href="/" className="shrink-0 hover:text-[#0a2e24] dark:hover:text-[#dce4c9]">
+            Home
+          </Link>
+          <ChevronRight size={13} className="shrink-0 text-slate-400" />
+          <Link href="/courses" className="shrink-0 hover:text-[#0a2e24] dark:hover:text-[#dce4c9]">
+            {course.category} Courses
+          </Link>
+          <ChevronRight size={13} className="shrink-0 text-slate-400" />
+          <span className="truncate font-semibold text-slate-900 dark:text-slate-100">
+            {course.title}
+          </span>
+        </div>
+      </div>
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-3">
-        <div className="space-y-5 lg:col-span-2">
-          <div className="ba-card overflow-hidden">
-            <div className="aspect-[16/9] w-full overflow-hidden rounded-none">
-              <img src={course.thumbnailUrl} alt={course.title} className="h-full w-full rounded-none object-cover" />
-            </div>
-            <div className="p-6">
-              <span className="rounded bg-[#eef3e8] px-2.5 py-0.5 text-[11px] font-semibold text-[#0a2e24]">
-                {course.category} · {course.level}
-              </span>
-              <h1 className="mt-3 text-2xl font-bold text-[#0a2e24] dark:text-slate-50">{course.title}</h1>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{course.subtitle}</p>
-              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1 font-semibold text-amber-600"><Star className="h-3.5 w-3.5 fill-amber-500" /> {course.rating}</span>
-                <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {course.enrolledCount} learners</span>
-                <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {course.totalDurationHours} hrs</span>
+      {/* Full-Bleed Dark Forest Pine Hero Banner */}
+      <section className="relative overflow-hidden bg-[#061f18] text-white">
+        {/* Background Thumbnail blended behind dark gradient */}
+        {course.thumbnailUrl && (
+          <img
+            src={course.thumbnailUrl}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-28 mix-blend-luminosity"
+          />
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061f18] via-[#0a2e24]/92 to-[#061f18]/78"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#4fa068]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-[#dce4c9]/10 blur-3xl"
+        />
+
+        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_390px] lg:gap-12 lg:px-8">
+          {/* Left Hero Identity */}
+          <div className="min-w-0">
+            {/* Brand Crest + Accolade Badges */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[#0a2e24] shadow-md">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-extrabold text-[#dce4c9]">
+                  BA
+                </span>
+                <div className="leading-tight">
+                  <p className="text-[11px] font-extrabold tracking-tight">PairWork</p>
+                  <p className="text-[9px] font-semibold uppercase tracking-wider text-[#1d5744]">
+                    Executive Academy
+                  </p>
+                </div>
               </div>
-              <p className="mt-4 text-xs font-semibold text-[#0a2e24] dark:text-slate-200">
-                Instructor: {course.instructorName} <span className="font-normal text-slate-500">— {course.instructorTitle}</span>
-              </p>
-            </div>
-          </div>
 
-          <div className="ba-card p-6">
-            <h2 className="text-sm font-bold text-[#0a2e24] dark:text-slate-50">What You&apos;ll Learn</h2>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {course.whatYouWillLearn?.map((pt) => (
-                <li key={pt} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1d5744]" /> {pt}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4c9]/35 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#dce4c9] backdrop-blur-xs">
+                <Award size={13} className="text-[#dce4c9]" /> Verified Program
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#dce4c9]/35 bg-white/[0.06] px-3 py-1.5 text-[11px] font-semibold text-[#dce4c9] backdrop-blur-xs">
+                <Sparkles size={13} className="text-amber-300" /> Certificate Included
+              </span>
+            </div>
+
+            {/* Category Pill */}
+            <div className="mt-6">
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
+                {course.category} · {course.level} Track
+              </span>
+            </div>
+
+            {/* Two-Tone Hero Headline */}
+            <h1 className="mt-4 max-w-2xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+              {headlineLead}
+              {headlineAccent && (
+                <>
+                  {" "}
+                  <span className="text-[#9ee0b5]">{headlineAccent}</span>
+                </>
+              )}
+            </h1>
+
+            {/* Value-Prop Checkmark Bullets */}
+            <ul className="mt-5 max-w-xl space-y-3">
+              {heroBullets.map((line, i) => (
+                <li key={i} className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
+                  <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#9ee0b5]" />
+                  <span>{line}</span>
                 </li>
               ))}
             </ul>
+
+            {/* Social Proof Strip */}
+            <div className="mt-7 flex flex-wrap items-center gap-4 text-xs text-slate-200">
+              <div className="flex items-center gap-2.5">
+                <div className="flex -space-x-2">
+                  {["AK", "RS", "PM"].map((ini, idx) => (
+                    <span
+                      key={ini}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-[#0a2e24] ring-2 ring-[#0a2e24] ${
+                        idx === 0 ? "bg-[#dce4c9]" : idx === 1 ? "bg-[#9ee0b5]" : "bg-amber-200"
+                      }`}
+                    >
+                      {ini}
+                    </span>
+                  ))}
+                </div>
+                <span>
+                  Join <strong className="text-white">{Number(course.enrolledCount || 0).toLocaleString("en-IN")}+</strong> learners
+                </span>
+              </div>
+
+              <span className="hidden h-4 w-px bg-white/25 sm:inline-block" />
+
+              <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-0.5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Star
+                      key={n}
+                      size={14}
+                      className={n <= fullStars ? "fill-amber-400 text-amber-400" : "text-white/30"}
+                    />
+                  ))}
+                </div>
+                <strong className="text-white">{ratingVal}/5</strong>
+                <span className="text-slate-300">rating</span>
+              </div>
+            </div>
           </div>
 
-          <div className="ba-card p-6">
-            <h2 className="text-sm font-bold text-[#0a2e24] dark:text-slate-50">Course Curriculum</h2>
-            <div className="mt-3 space-y-3">
-              {course.sections?.map((sec, idx) => (
-                <div key={sec._id} className="rounded-lg border border-slate-200 dark:border-slate-800">
-                  <div className="bg-[#faf8f4] px-4 py-2.5 text-xs font-bold text-[#0a2e24] dark:bg-slate-900 dark:text-slate-100">
-                    Module {idx + 1}: {sec.title}
-                  </div>
-                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {sec.lectures?.map((lec) => (
-                      <div key={lec._id} className="flex items-center justify-between px-4 py-2.5 text-xs">
-                        <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                          <PlayCircle className="h-3.5 w-3.5 text-[#1d5744]" /> {lec.title}
-                          {lec.isFreePreview && (
-                            <span className="rounded bg-[#eef3e8] px-1.5 py-0.5 text-[10px] font-semibold text-[#0a2e24]">Preview</span>
-                          )}
-                        </span>
-                        <span className="text-slate-500">{lec.durationMinutes}m</span>
-                      </div>
-                    ))}
+          {/* Right Floating White Action Card */}
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-6 text-slate-900 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] sm:p-7 dark:border-white/15 dark:bg-[#0e1f19] dark:text-slate-100">
+            <h2 className="text-xl font-bold tracking-tight text-slate-950 dark:text-white">
+              Secure your spot now!
+            </h2>
+
+            <div className="mt-5 space-y-4">
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <Clock size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Duration</p>
+                  <p className="text-sm font-bold text-slate-950 dark:text-white">
+                    {course.totalDurationHours} Hours
+                    {totalLectures > 0 ? ` · ${totalLectures} Lectures` : ""}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <Wallet size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Program Fee</p>
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-sm font-extrabold text-slate-950 dark:text-white">
+                      {formatINR(course.priceInr)}
+                    </span>
+                    {course.originalPriceInr > course.priceInr && (
+                      <span className="text-xs text-slate-400 line-through">
+                        {formatINR(course.originalPriceInr)}
+                      </span>
+                    )}
+                    {discountPct > 0 && (
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-[#124034]">
+                        {discountPct}% OFF
+                      </span>
+                    )}
                   </div>
                 </div>
-              ))}
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                  <Calendar size={18} />
+                </span>
+                <div>
+                  <p className="text-[11px] font-medium text-slate-500">Level &amp; Access</p>
+                  <p className="text-sm font-bold text-slate-950 dark:text-white">
+                    {course.level} · Full Lifetime Access
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {!isEnrolled && (
+              <div className="mt-5">
+                {showCoupon ? (
+                  <div className="flex gap-2">
+                    <input
+                      value={coupon}
+                      onChange={(e) => setCoupon(e.target.value)}
+                      placeholder="Coupon code (try ALLY100)"
+                      className="h-9 min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-semibold uppercase outline-none focus:border-[#1d5744]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCoupon("ALLY100")}
+                      className="h-9 shrink-0 rounded-xl border border-[#c8d4b4] bg-[#eef1e8] px-2.5 text-[10px] font-bold text-[#0a2e24]"
+                    >
+                      ALLY100
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowCoupon(true)}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1d5744] hover:underline dark:text-[#dce4c9]"
+                  >
+                    <Tag size={12} /> Have a coupon code?
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Side-by-side CTAs matching reference */}
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {isEnrolled ? (
+                <Link
+                  href={`/courses/${course.slug}/learn`}
+                  className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-900 transition hover:border-[#0a2e24] hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-white"
+                >
+                  <PlayCircle size={15} /> Go to Course
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={enrolling}
+                  onClick={enroll}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-950 transition hover:border-[#0a2e24] hover:bg-[#eef1e8]/60 disabled:opacity-60 dark:border-slate-700 dark:bg-transparent dark:text-white"
+                >
+                  {enrolling ? "Enrolling..." : "Apply Now"}
+                </button>
+              )}
+
+              <a
+                href={`/api/v1/courses/${course.slug}/syllabus.pdf`}
+                className="vuronix-gradient-btn inline-flex h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white transition hover:-translate-y-0.5"
+              >
+                <Download size={14} /> Syllabus
+              </a>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Enroll Sidebar */}
-        <div className="ba-card h-fit p-5">
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-[#0a2e24] dark:text-slate-50">{formatINR(course.priceInr)}</span>
-            <span className="text-sm text-slate-400 line-through">{formatINR(course.originalPriceInr)}</span>
-          </div>
-          <p className="mt-1 text-[11px] text-slate-500">Full lifetime access · HD Video Lectures</p>
-
-          <a
-            href={`/api/v1/courses/${course.slug}/syllabus.pdf`}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-[#0a2e24]/30 bg-white py-2.5 text-xs font-semibold text-[#0a2e24] hover:bg-[#eef3e8] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          >
-            <Download className="h-4 w-4" /> Download Free Syllabus PDF
-          </a>
-
-          {isEnrolled ? (
-            <Link
-              href={`/courses/${course.slug}/learn`}
-              className="ba-btn-primary mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold"
-            >
-              <PlayCircle className="h-4 w-4" /> Continue Learning
-            </Link>
-          ) : (
-            <div className="mt-3 space-y-2.5">
-              <input
-                value={coupon}
-                onChange={(e) => setCoupon(e.target.value)}
-                placeholder="Coupon code (try ALLY100)"
-                className="h-9 w-full rounded-lg border border-slate-200 px-3 text-xs uppercase dark:border-slate-700 dark:bg-slate-900"
-              />
-              <button
-                type="button"
-                disabled={enrolling}
-                onClick={enroll}
-                className="ba-btn-primary w-full rounded-lg py-2.5 text-xs font-semibold"
-              >
-                {enrolling ? "Enrolling..." : "Enroll Now"}
-              </button>
-            </div>
+      {/* Main Content Section */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+        <div className="max-w-4xl">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl md:text-[34px] dark:text-white">
+            From Core Strategy to Execution:{" "}
+            <span className="text-[#1d5744] dark:text-[#9ee0b5]">
+              The Complete Playbook, Not Just Theory
+            </span>
+          </h2>
+          {course.description && (
+            <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600 sm:text-base dark:text-slate-300">
+              {course.description}
+            </p>
           )}
         </div>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="space-y-6">
+            {/* What You'll Learn */}
+            {course.whatYouWillLearn?.length > 0 && (
+              <div className="ba-card p-6 shadow-xs sm:p-7">
+                <h3 className="flex items-center gap-2 text-base font-bold text-[#0a2e24] dark:text-slate-50">
+                  <Sparkles size={17} className="text-[#1d5744]" /> What You&apos;ll Learn
+                </h3>
+                <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {course.whatYouWillLearn.map((pt) => (
+                    <li
+                      key={pt}
+                      className="flex items-start gap-2.5 rounded-xl border border-slate-100 bg-[#faf8f4] p-3 text-xs leading-5 text-slate-700 dark:border-slate-800 dark:bg-white/[0.03] dark:text-slate-200"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Expandable Course Curriculum Accordion */}
+            <div className="ba-card overflow-hidden shadow-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+                <h3 className="flex items-center gap-2 text-base font-bold text-[#0a2e24] dark:text-slate-50">
+                  <BookOpen size={17} className="text-[#1d5744]" /> Course Curriculum
+                </h3>
+                <span className="rounded-full bg-[#eef1e8] px-3 py-1 text-[11px] font-semibold text-[#0a2e24]">
+                  {course.sections?.length || 0} Modules · {totalLectures} Lessons
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {course.sections?.map((sec, idx) => {
+                  const isOpen = openModule === idx;
+                  return (
+                    <div key={sec._id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenModule(isOpen ? -1 : idx)}
+                        className="flex w-full items-center justify-between gap-3 bg-white px-6 py-4 text-left transition hover:bg-[#faf8f4] dark:bg-transparent dark:hover:bg-white/[0.03]"
+                      >
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-[#1d5744] dark:text-[#9ee0b5]">
+                            Module {idx + 1}
+                          </p>
+                          <p className="mt-0.5 text-sm font-bold text-slate-950 dark:text-white">
+                            {sec.title}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3 text-xs text-slate-500">
+                          <span className="hidden sm:inline">{sec.lectures?.length || 0} lectures</span>
+                          <ChevronDown
+                            size={16}
+                            className={`transition-transform ${isOpen ? "rotate-180 text-[#0a2e24]" : ""}`}
+                          />
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="divide-y divide-slate-100 border-t border-slate-100 bg-[#faf8f4]/70 dark:divide-slate-800 dark:border-slate-800 dark:bg-black/20">
+                          {sec.lectures?.map((lec) => (
+                            <div
+                              key={lec._id}
+                              className="flex items-center justify-between gap-3 px-6 py-3 text-xs"
+                            >
+                              <span className="flex min-w-0 items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <PlayCircle className="h-4 w-4 shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
+                                <span className="truncate">{lec.title}</span>
+                                {lec.isFreePreview && (
+                                  <span className="shrink-0 rounded-full bg-[#e9eee0] px-2 py-0.5 text-[10px] font-semibold text-[#0a2e24]">
+                                    Free Preview
+                                  </span>
+                                )}
+                              </span>
+                              <span className="shrink-0 text-slate-500 tabular-nums">{lec.durationMinutes}m</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Right Instructor & Quick Guidance Column */}
+          <aside className="space-y-5">
+            <div className="ba-card p-6 shadow-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#1d5744] dark:text-[#9ee0b5]">
+                Program Instructor
+              </p>
+              <div className="mt-4 flex items-center gap-3.5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0a2e24] text-base font-bold text-[#dce4c9]">
+                  {course.instructorName?.charAt(0)?.toUpperCase() || "B"}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-slate-950 dark:text-white">
+                    {course.instructorName}
+                  </p>
+                  <p className="text-xs text-slate-500">{course.instructorTitle}</p>
+                </div>
+              </div>
+              <p className="mt-4 text-xs leading-6 text-slate-600 dark:text-slate-300">
+                Learn directly from real-world operators and advisors guiding businesses across India.
+              </p>
+            </div>
+
+            <div className="overflow-hidden rounded-2xl border border-[#0a2e24] bg-[#0a2e24] p-6 text-white shadow-md">
+              <p className="text-xs font-semibold text-[#dce4c9]">Need Career or Business Advice?</p>
+              <h3 className="mt-1.5 text-lg font-bold">Talk to a PairWork Advisor</h3>
+              <p className="mt-2 text-xs leading-5 text-slate-300">
+                Unsure if this course fits your stage? Book a 1:1 session with a vetted specialist or download the full syllabus PDF.
+              </p>
+              <div className="mt-5 flex flex-col gap-2">
+                <Link
+                  href="/consultancy"
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-white px-4 text-xs font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
+                >
+                  Explore Advisors
+                </Link>
+                <a
+                  href={`/api/v1/courses/${course.slug}/syllabus.pdf`}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/25 px-4 text-xs font-semibold text-white hover:bg-white/10"
+                >
+                  <Download size={14} /> Download Free Syllabus
+                </a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* Subtle Floating Help Callout (matching reference corner widget) */}
+      <div className="fixed bottom-5 right-5 z-40 flex items-end gap-2.5">
+        {!tipDismissed && (
+          <div className="relative hidden max-w-[230px] rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 shadow-xl sm:block dark:border-slate-700 dark:bg-[#0e1f19] dark:text-slate-200">
+            <button
+              type="button"
+              aria-label="Dismiss tip"
+              onClick={() => setTipDismissed(true)}
+              className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#0a2e24] text-[10px] font-bold text-white shadow"
+            >
+              ×
+            </button>
+            <p className="font-bold text-slate-950 dark:text-white">Want the full program roadmap?</p>
+            <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+              Grab the free PDF syllabus or speak with an advisor.
+            </p>
+          </div>
+        )}
+        <Link
+          href="/contact"
+          aria-label="Contact advisor"
+          className="vuronix-gradient-btn flex h-12 w-12 items-center justify-center rounded-full text-white shadow-xl transition hover:scale-105"
+        >
+          <MessageCircle size={20} />
+        </Link>
       </div>
     </div>
   );

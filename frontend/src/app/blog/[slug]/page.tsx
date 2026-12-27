@@ -59,7 +59,7 @@ export default async function BlogDetailPage({
     datePublished: post.publishAt,
     dateModified: post.updatedAt || post.publishAt,
     author: { "@type": "Person", name: post.authorName },
-    publisher: { "@type": "Organization", name: "BusinessAlly", url: SITE_URL },
+    publisher: { "@type": "Organization", name: "PairWork", url: SITE_URL },
     mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
   };
 

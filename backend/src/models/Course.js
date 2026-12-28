@@ -74,6 +74,8 @@ const enrollmentSchema = new mongoose.Schema(
     completedLectureIds: [{ type: String }],
     lastLectureId: { type: String, default: "" },
     progressPct: { type: Number, default: 0 },
+    completedAt: { type: Date, default: null },
+    certificateId: { type: String, default: "" },
     notes: [
       {
         lectureId: String,

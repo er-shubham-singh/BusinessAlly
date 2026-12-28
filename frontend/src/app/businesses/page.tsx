@@ -7,9 +7,9 @@ import { Check, Search } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { FUNDING_ROUNDS, INDUSTRIES, LIFECYCLE_STAGES } from "@/lib/constants";
 import { ActiveFilterChips, FilterDrawer, FilterTriggerButton } from "@/components/FilterDrawer";
-import { Pagination } from "@/components/SharedBits";
 import { CardSkeletonGrid } from "@/components/ui/Loader";
 import { ProjectCard, type ProjectCardData } from "@/components/ProjectCard";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface Biz {
   _id: string;
@@ -82,11 +82,13 @@ function BusinessesContent() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
     try {
-      const params = new URLSearchParams({ page: String(page), limit: "12", sort });
+      const params = new URLSearchParams({ page: String(page), limit: "15", sort });
       if (q) params.set("q", q);
       if (stage) params.set("stage", stage);
       if (selectedIndustries.length > 0) params.set("industry", selectedIndustries.join(","));
@@ -95,17 +97,29 @@ function BusinessesContent() {
       const data = await apiFetch<{ items: Biz[]; pagination: { totalPages: number; total: number } }>(
         `/businesses?${params.toString()}`
       );
-      setItems(data.items || []);
+      const next = data.items || [];
+      setItems((prev) => {
+        if (page === 1) return next;
+        const seen = new Set(prev.map((x) => x._id));
+        return [...prev, ...next.filter((x) => !seen.has(x._id))];
+      });
       setTotalPages(data.pagination?.totalPages || 1);
       setTotal(data.pagination?.total || 0);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [q, stage, selectedIndustries, offeringType, fundingRound, sort, page]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: page < totalPages,
+    loading: loading || loadingMore,
+    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+  });
 
   const filteredCategories = useMemo(() => {
     const term = categorySearch.trim().toLowerCase();
@@ -240,7 +254,9 @@ function BusinessesContent() {
         </div>
       )}
 
-      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      <div ref={sentinelRef} className="mt-6">
+        {loadingMore && <CardSkeletonGrid count={3} />}
+      </div>
 
       <FilterDrawer
         open={drawerOpen}

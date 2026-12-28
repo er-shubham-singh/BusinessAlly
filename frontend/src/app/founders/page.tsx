@@ -8,7 +8,9 @@ import { INDUSTRIES } from "@/lib/constants";
 import { getInitials } from "@/lib/format";
 import { useUI } from "@/lib/ui-context";
 import { ActiveFilterChips, FilterDrawer, FilterTriggerButton } from "@/components/FilterDrawer";
-import { BrandLoader, OutreachButtons, Pagination } from "@/components/SharedBits";
+import { BrandLoader, OutreachButtons } from "@/components/SharedBits";
+import { CardSkeletonGrid } from "@/components/ui/Loader";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface FounderItem {
   _id: string;
@@ -55,11 +57,13 @@ function FoundersContent() {
   const [tabCounts, setTabCounts] = useState<TabCounts>({ all: 0, yc: 0, innovation: 0, wtfund: 0, other: 0 });
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
     try {
-      const p = new URLSearchParams({ tab, page: String(page), limit: "24" });
+      const p = new URLSearchParams({ tab, page: String(page), limit: "15" });
       if (q) p.set("q", q);
       if (industry) p.set("industry", industry);
       if (role) p.set("role", role);
@@ -67,17 +71,29 @@ function FoundersContent() {
       const data = await apiFetch<{ items: FounderItem[]; tabCounts: TabCounts; pagination: { totalPages: number } }>(
         `/founders?${p.toString()}`
       );
-      setItems(data.items || []);
+      const next = data.items || [];
+      setItems((prev) => {
+        if (page === 1) return next;
+        const seen = new Set(prev.map((x) => x._id));
+        return [...prev, ...next.filter((x) => !seen.has(x._id))];
+      });
       if (data.tabCounts) setTabCounts(data.tabCounts);
       setTotalPages(data.pagination?.totalPages || 1);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [tab, q, industry, role, outreach, page]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: page < totalPages,
+    loading: loading || loadingMore,
+    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+  });
 
   const tabs = [
     { id: "all", label: "All", count: tabCounts.all },
@@ -286,7 +302,9 @@ function FoundersContent() {
         </div>
       )}
 
-      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+      <div ref={sentinelRef} className="mt-6">
+        {loadingMore && <CardSkeletonGrid count={3} />}
+      </div>
 
       <FilterDrawer
         open={drawerOpen}

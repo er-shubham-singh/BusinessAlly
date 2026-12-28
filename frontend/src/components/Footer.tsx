@@ -40,7 +40,7 @@ export function Footer() {
             <div className="mt-3 flex flex-col gap-2 text-sm text-[#445c52]">
               <Link href="/businesses" className="transition hover:text-[#0a2e24]">Explore Business</Link>
               <Link href="/founders" className="transition hover:text-[#0a2e24]">Explore Founder</Link>
-              <Link href="/co-founders" className="transition hover:text-[#0a2e24]">Find My Co-Founder</Link>
+              <Link href="/business-partners" className="transition hover:text-[#0a2e24]">Business Partners</Link>
               <Link href="/consultancy" className="transition hover:text-[#0a2e24]">Explore Consultants</Link>
               <Link href="/courses" className="transition hover:text-[#0a2e24]">Courses</Link>
               <Link href="/events" className="transition hover:text-[#0a2e24]">Networking Events</Link>

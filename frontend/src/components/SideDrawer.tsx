@@ -61,7 +61,6 @@ export function SideDrawer() {
     { label: `Explore Founder (${counts.founders})`, href: "/founders", icon: Users },
     { label: `Courses (${counts.courses})`, href: "/courses", icon: GraduationCap },
     { label: `Networking Events (${counts.events})`, href: "/events", icon: Calendar },
-    { label: `Find My Co-Founder (${counts.cofounders})`, href: "/co-founders", icon: Handshake },
     { label: `Business Partners (${counts.partners ?? 0})`, href: "/business-partners", icon: Briefcase },
     { label: "Add Project", href: "/submit-startup", icon: PlusCircle },
     { label: "Messages / Chat", href: "/chat", icon: MessageSquare },

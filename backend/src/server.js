@@ -19,7 +19,6 @@ import businessRoutes from "./routes/business.routes.js";
 import investorRoutes from "./routes/investor.routes.js";
 import bidRoutes from "./routes/bid.routes.js";
 import founderRoutes from "./routes/founder.routes.js";
-import cofounderRoutes from "./routes/cofounder.routes.js";
 import consultantRoutes from "./routes/consultant.routes.js";
 import partnerRoutes from "./routes/partner.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
@@ -43,6 +42,8 @@ app.use(
     origin: [
       env.clientUrl,
       env.publicSiteUrl,
+      "https://www.pairwork.cv",
+      "https://pairwork.cv",
       "http://localhost:3000",
       "http://127.0.0.1:3000",
     ],
@@ -81,7 +82,6 @@ app.use("/api/v1/investors", investorRoutes);
 app.use("/api/v1/bids", bidRoutes);
 app.use("/api/v1/interests", bidRoutes);
 app.use("/api/v1/founders", founderRoutes);
-app.use("/api/v1/co-founders", cofounderRoutes);
 app.use("/api/v1/consultants", consultantRoutes);
 app.use("/api/v1/partners", partnerRoutes);
 app.use("/api/v1/chat", chatRoutes);

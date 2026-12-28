@@ -22,7 +22,7 @@ const quickActions = [
   { label: "1:1 consultants", href: "/consultancy" },
   { label: "Courses", href: "/courses" },
   { label: "Networking events", href: "/events" },
-  { label: "Find my co-founder", href: "/co-founders" },
+  { label: "Business partners", href: "/business-partners" },
 ];
 
 export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {

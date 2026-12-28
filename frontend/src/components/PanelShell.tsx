@@ -126,7 +126,7 @@ export function PanelShell({
   const router = useRouter();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { unreadConsultancyMessages } = useUI();
+  const { unreadConsultancyMessages, adminNewInquiries } = useUI();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const filterRef = useRef<HTMLInputElement>(null);
@@ -188,19 +188,27 @@ export function PanelShell({
           {visibleLinks.map((item) => {
             const Icon = item.icon;
             const active = activeHref ? activeHref === item.href : pathname === item.href;
+            const isInquiriesLink = item.href === "/admin/inquiries";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition ${
                   active
                     ? "bg-[#e9eee0] font-semibold text-[#0a2e24]"
                     : "font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950"
                 }`}
               >
-                <Icon size={14} className="shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Icon size={14} className="shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isInquiriesLink && adminNewInquiries > 0 && (
+                  <span className="shrink-0 rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                    {adminNewInquiries > 99 ? "99+" : adminNewInquiries}
+                  </span>
+                )}
               </Link>
             );
           })}

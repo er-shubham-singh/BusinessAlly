@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.businessally.in";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.pairwork.cv";
 
 export function formatINR(amount: number | string | undefined | null): string {
   const num = Number(amount || 0);
@@ -36,7 +36,7 @@ export function getInitials(name = ""): string {
     .filter(Boolean)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() || "")
-    .join("") || "BA";
+    .join("") || "PW";
 }
 
 export function getPanelPathForRole(role?: string): string {
@@ -139,7 +139,7 @@ export function buildFirstMessageTemplate({
     return `Hi ${targetName || "there"}, I'm ${me}. I came across your advisory profile on PairWork and would like to discuss a focused consultation.`;
   }
   if (targetType === "cofounder") {
-    return `Hi ${targetName || "there"}, I'm ${me} connecting through Find My Co-Founder on PairWork. Your leadership background looks like a strong fit for what we're building.`;
+    return `Hi ${targetName || "there"}, I'm ${me} connecting through Business Partners on PairWork. Your background looks like a strong fit for what we're building.`;
   }
   if (targetType === "founder") {
     return `Hi ${targetName || "there"}, I'm ${me} (${senderRole || "member"}) on PairWork. Really admire your journey—would love to connect and exchange notes.`;

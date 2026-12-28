@@ -12,12 +12,14 @@ import {
   ChevronRight,
   Clock,
   Download,
+  Lock,
   MessageCircle,
   PlayCircle,
   Sparkles,
   Star,
   Tag,
   Wallet,
+  X,
 } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatINR } from "@/lib/format";
@@ -45,8 +47,40 @@ interface CourseDetail {
   sections: {
     _id: string;
     title: string;
-    lectures: { _id: string; title: string; durationMinutes: number; isFreePreview: boolean }[];
+    lectures: { _id: string; title: string; durationMinutes: number; isFreePreview: boolean; videoUrl?: string }[];
   }[];
+}
+
+interface RazorpayResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayInstance {
+  open: () => void;
+  on?: (event: string, cb: (resp: { error?: { description?: string } }) => void) => void;
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+function getEmbedUrl(url = ""): string | null {
+  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}?autoplay=1`;
+  const vm = url.match(/vimeo\.com\/(\d+)/);
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}?autoplay=1`;
+  return null;
 }
 
 function splitHeadline(title: string): [string, string] {
@@ -70,6 +104,7 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [enrolling, setEnrolling] = useState(false);
   const [tipDismissed, setTipDismissed] = useState(false);
+  const [previewLecture, setPreviewLecture] = useState<{ title: string; videoUrl: string } | null>(null);
 
   useEffect(() => {
     apiFetch<{ course: CourseDetail; isEnrolled: boolean }>(`/courses/${slug}`)
@@ -85,6 +120,21 @@ export default function CourseDetailPage() {
     return course.sections.reduce((sum, s) => sum + (s.lectures?.length || 0), 0);
   }, [course]);
 
+  const finalizeEnroll = async (payment?: RazorpayResponse) => {
+    if (!course) return;
+    await apiFetch(`/courses/${course._id}/enroll`, {
+      method: "POST",
+      body: JSON.stringify({
+        couponCode: coupon.trim().toUpperCase(),
+        razorpayOrderId: payment?.razorpay_order_id || "",
+        razorpayPaymentId: payment?.razorpay_payment_id || "",
+        razorpaySignature: payment?.razorpay_signature || "",
+      }),
+    });
+    toast("Enrolled successfully! Opening learning player...", "success");
+    router.push(`/courses/${course.slug}/learn`);
+  };
+
   const enroll = async () => {
     if (!course) return;
     if (!user) {
@@ -93,15 +143,68 @@ export default function CourseDetailPage() {
     }
     setEnrolling(true);
     try {
-      await apiFetch(`/courses/${course._id}/enroll`, {
+      const orderRes = await apiFetch<{
+        alreadyEnrolled?: boolean;
+        free?: boolean;
+        keyId?: string;
+        orderId?: string;
+        amountPaise?: number;
+        currency?: string;
+      }>(`/courses/${course._id}/create-order`, {
         method: "POST",
         body: JSON.stringify({ couponCode: coupon.trim().toUpperCase() }),
       });
-      toast("Enrolled successfully! Opening learning player...", "success");
-      router.push(`/courses/${course.slug}/learn`);
+
+      if (orderRes.alreadyEnrolled) {
+        router.push(`/courses/${course.slug}/learn`);
+        return;
+      }
+      if (orderRes.free) {
+        await finalizeEnroll();
+        setEnrolling(false);
+        return;
+      }
+      if (!orderRes.keyId || !orderRes.orderId) {
+        toast("Razorpay payment gateway is not configured.", "error");
+        setEnrolling(false);
+        return;
+      }
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        toast("Unable to load Razorpay Checkout.", "error");
+        setEnrolling(false);
+        return;
+      }
+
+      const RzpCtor = window.Razorpay as unknown as new (opts: Record<string, unknown>) => RazorpayInstance;
+      const rzp = new RzpCtor({
+        key: orderRes.keyId,
+        amount: orderRes.amountPaise,
+        currency: orderRes.currency || "INR",
+        name: "PairWork Academy",
+        description: `Course Enrollment: ${course.title}`,
+        order_id: orderRes.orderId,
+        prefill: { name: user.name || "", email: user.email || "", contact: user.phone || "" },
+        theme: { color: "#0a2e24" },
+        handler: async (resp: RazorpayResponse) => {
+          try {
+            await finalizeEnroll(resp);
+          } catch (err) {
+            toast((err as ApiError).message || "Enrollment verification failed.", "error");
+          } finally {
+            setEnrolling(false);
+          }
+        },
+        modal: { ondismiss: () => setEnrolling(false) },
+      });
+      rzp.on?.("payment.failed", (resp: { error?: { description?: string } }) => {
+        toast(resp?.error?.description || "Payment failed.", "error");
+        setEnrolling(false);
+      });
+      rzp.open();
     } catch (err) {
       toast((err as ApiError).message || "Enrollment failed.", "error");
-    } finally {
       setEnrolling(false);
     }
   };
@@ -174,7 +277,7 @@ export default function CourseDetailPage() {
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[#0a2e24] shadow-md">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-extrabold text-[#dce4c9]">
-                  BA
+                  PW
                 </span>
                 <div className="leading-tight">
                   <p className="text-[11px] font-extrabold tracking-tight">PairWork</p>
@@ -454,23 +557,38 @@ export default function CourseDetailPage() {
 
                       {isOpen && (
                         <div className="divide-y divide-slate-100 border-t border-slate-100 bg-[#faf8f4]/70 dark:divide-slate-800 dark:border-slate-800 dark:bg-black/20">
-                          {sec.lectures?.map((lec) => (
-                            <div
-                              key={lec._id}
-                              className="flex items-center justify-between gap-3 px-6 py-3 text-xs"
-                            >
-                              <span className="flex min-w-0 items-center gap-2.5 text-slate-700 dark:text-slate-200">
-                                <PlayCircle className="h-4 w-4 shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
-                                <span className="truncate">{lec.title}</span>
-                                {lec.isFreePreview && (
-                                  <span className="shrink-0 rounded-full bg-[#e9eee0] px-2 py-0.5 text-[10px] font-semibold text-[#0a2e24]">
-                                    Free Preview
-                                  </span>
-                                )}
-                              </span>
-                              <span className="shrink-0 text-slate-500 tabular-nums">{lec.durationMinutes}m</span>
-                            </div>
-                          ))}
+                          {sec.lectures?.map((lec) => {
+                            const canWatch = isEnrolled || lec.isFreePreview;
+                            return (
+                              <div
+                                key={lec._id}
+                                className="flex items-center justify-between gap-3 px-6 py-3 text-xs"
+                              >
+                                <span className="flex min-w-0 items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                  {canWatch ? (
+                                    <PlayCircle className="h-4 w-4 shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
+                                  ) : (
+                                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                                  )}
+                                  <span className="truncate">{lec.title}</span>
+                                  {lec.isFreePreview && lec.videoUrl ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewLecture({ title: lec.title, videoUrl: lec.videoUrl || "" })}
+                                      className="shrink-0 rounded-full bg-[#e9eee0] px-2 py-0.5 text-[10px] font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
+                                    >
+                                      ▶ Free Preview
+                                    </button>
+                                  ) : !isEnrolled ? (
+                                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                      Locked
+                                    </span>
+                                  ) : null}
+                                </span>
+                                <span className="shrink-0 text-slate-500 tabular-nums">{lec.durationMinutes}m</span>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -553,6 +671,26 @@ export default function CourseDetailPage() {
           <MessageCircle size={20} />
         </Link>
       </div>
+      {/* Free Preview Video Modal */}
+      {previewLecture && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-3xl overflow-hidden rounded-2xl bg-slate-950 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-white">
+              <p className="truncate text-sm font-bold">Free Preview: {previewLecture.title}</p>
+              <button type="button" onClick={() => setPreviewLecture(null)} className="rounded-lg p-1 hover:bg-white/10">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="aspect-video w-full bg-black">
+              {getEmbedUrl(previewLecture.videoUrl) ? (
+                <iframe src={getEmbedUrl(previewLecture.videoUrl)!} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" />
+              ) : (
+                <video src={previewLecture.videoUrl} controls autoPlay className="h-full w-full" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

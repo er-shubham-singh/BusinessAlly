@@ -105,14 +105,6 @@ function LoginInner() {
     }
   };
 
-  const demoAccounts: { label: string; email: string; mode: LoginMode }[] = [
-    { label: "Business", email: "founder@kavyafin.in", mode: "business" },
-    { label: "Consultant", email: "meera@iyeradvisory.in", mode: "consultant" },
-    { label: "Partner", email: "partner@pairwork.in", mode: "partner" },
-    { label: "User", email: "siddharth@example.com", mode: "client" },
-    { label: "Admin", email: "admin@businessally.in", mode: "business" },
-  ];
-
   return (
     <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#faf8f4] px-4 py-8">
       <div aria-hidden="true" className="pointer-events-none absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-[#dce4c9]/55 blur-3xl" />
@@ -246,19 +238,6 @@ function LoginInner() {
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </button>
             </form>
-
-            <div className="mt-5 border-t border-slate-100 pt-4">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Demo Accounts (Password: Demo@2026!)
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {demoAccounts.map((acc) => (
-                  <button key={acc.email} type="button" onClick={() => { setLoginMode(acc.mode); setIdentifier(acc.email); setPassword("Demo@2026!"); }} className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#0a2e24] hover:border-[#1d5744]">
-                    {acc.label}
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <div className="mt-6 border-t border-slate-100 pt-5 text-center">
               <p className="text-sm text-slate-500">

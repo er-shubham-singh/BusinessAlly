@@ -2,13 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertCircle,
   Bell,
   Briefcase,
   Building2,
   Check,
   CheckCircle2,
-  CircleDollarSign,
   Globe2,
+  Handshake,
   Mail,
   RefreshCw,
   Search,
@@ -17,6 +18,7 @@ import {
   UserCheck,
   Users,
   Video,
+  XCircle,
 } from "lucide-react";
 import { PanelAccessGate, PanelShell } from "@/components/PanelShell";
 import { ADMIN_NAV } from "@/lib/panel-nav";
@@ -31,7 +33,6 @@ interface SubStats {
   totalDevices: number;
   guestDevices: number;
   businessDevices: number;
-  investorDevices?: number;
   consultantDevices: number;
   clientDevices: number;
   mobileDevices: number;
@@ -43,13 +44,38 @@ interface AdminUserRow {
   name: string;
   email: string;
   role: string;
+  phone?: string;
+  whatsappNumber?: string;
+  city?: string;
+  isActive?: boolean;
   fcmTokens?: string[];
+}
+
+interface DeliveryDetail {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  inApp: boolean;
+  emailStatus: "delivered" | "failed" | "skipped" | "pending";
+  emailReason?: string;
 }
 
 interface BroadcastResult {
   inAppCount: number;
-  push?: { sent?: number; failed?: number; skipped?: boolean; reason?: string; lastError?: string };
+  push?: { sent?: number; failed?: number; skipped?: boolean; reason?: string };
   email?: { sent?: number; failed?: number };
+  deliverySummary?: {
+    totalTargeted: number;
+    delivered: number;
+    notDelivered: number;
+    emailDelivered: number;
+    emailFailed: number;
+    inAppDelivered: number;
+    pushDelivered: number;
+    pushFailed: number;
+    details: DeliveryDetail[];
+  };
 }
 
 function Inner() {
@@ -62,7 +88,6 @@ function Inner() {
     totalDevices: 0,
     guestDevices: 0,
     businessDevices: 0,
-    investorDevices: 0,
     consultantDevices: 0,
     clientDevices: 0,
     mobileDevices: 0,
@@ -74,7 +99,7 @@ function Inner() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [linkUrl, setLinkUrl] = useState("/");
-  const [targets, setTargets] = useState<string[]>(["all"]);
+  const [activeTab, setActiveTab] = useState<string>("all");
   const [channels, setChannels] = useState({ push: true, email: true });
   const [extraEmails, setExtraEmails] = useState("");
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
@@ -84,10 +109,13 @@ function Inner() {
   const loadStats = () => {
     Promise.all([
       apiFetch<{ data: SubStats }>("/notifications/subscribers").catch(() => null),
-      apiFetch<{ items: AdminUserRow[] }>("/admin/users").catch(() => null),
+      apiFetch<{ items: AdminUserRow[] }>("/admin/users?limit=500").catch(() => null),
     ]).then(([s, u]) => {
       if (s?.data) setStats(s.data);
-      if (u?.items) setUsers(u.items);
+      if (u?.items) {
+        setUsers(u.items);
+        setSelectedUserIds((prev) => (prev.length === 0 ? u.items.map((x) => x._id) : prev));
+      }
     });
   };
 
@@ -95,21 +123,55 @@ function Inner() {
     loadStats();
   }, []);
 
-  const toggleCategory = (id: string) => {
-    if (id === "all" || id === "selected") {
-      setTargets([id]);
+  // Users belonging to the currently active tab
+  const tabUsers = useMemo(() => {
+    if (activeTab === "guest") return [];
+    if (activeTab === "all" || activeTab === "selected") return users;
+    return users.filter((u) => u.role === activeTab);
+  }, [users, activeTab]);
+
+  // Search-filtered users within current tab
+  const visibleUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return tabUsers;
+    return tabUsers.filter((u) =>
+      `${u.name} ${u.email} ${u.role} ${u.city || ""} ${u.whatsappNumber || ""} ${u.phone || ""}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [tabUsers, userSearch]);
+
+  const selectTab = (id: string) => {
+    setActiveTab(id);
+    setUserSearch("");
+    if (id === "guest") {
+      setSelectedUserIds([]);
       return;
     }
-    const base = targets.filter((t) => t !== "all" && t !== "selected");
-    const next = base.includes(id) ? base.filter((t) => t !== id) : [...base, id];
-    setTargets(next.length ? next : ["all"]);
+    if (id === "selected") {
+      return; // keep admin's manual selection
+    }
+    const matching = id === "all" ? users : users.filter((u) => u.role === id);
+    setSelectedUserIds(matching.map((u) => u._id));
   };
 
-  const filteredUsers = useMemo(() => {
-    const q = userSearch.trim().toLowerCase();
-    if (!q) return users;
-    return users.filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q));
-  }, [users, userSearch]);
+  const allVisibleSelected =
+    visibleUsers.length > 0 && visibleUsers.every((u) => selectedUserIds.includes(u._id));
+
+  const toggleAllVisible = () => {
+    const visibleIds = visibleUsers.map((u) => u._id);
+    if (allVisibleSelected) {
+      setSelectedUserIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedUserIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const toggleUser = (id: string) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -121,10 +183,12 @@ function Inner() {
       .split(/[\s,;]+/)
       .map((em) => em.trim())
       .filter((em) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em));
-    if (targets.includes("selected") && selectedUserIds.length === 0 && extraList.length === 0) {
-      toast("Select at least one user or enter an email address.", "error");
+
+    if (activeTab !== "guest" && selectedUserIds.length === 0 && extraList.length === 0) {
+      toast("Select at least one user checkbox or enter an email address.", "error");
       return;
     }
+
     setSending(true);
     setLastResult(null);
     try {
@@ -134,48 +198,55 @@ function Inner() {
           title: title.trim(),
           body: body.trim(),
           linkUrl: linkUrl.trim() || "/",
-          audienceTargets: targets,
-          userIds: targets.includes("selected") ? selectedUserIds : [],
+          audienceTargets: activeTab === "guest" ? ["guest"] : ["selected"],
+          userIds: activeTab === "guest" ? [] : selectedUserIds,
           extraEmails: channels.email ? extraList : [],
           channels,
         }),
       });
       setLastResult(res);
-      toast(`Broadcast delivered (${res.inAppCount} in-app, ${res.push?.sent || 0} push, ${res.email?.sent || 0} email)!`, "success");
+      const sum = res.deliverySummary;
+      toast(
+        sum
+          ? `Sent to ${sum.delivered}/${sum.totalTargeted} user(s) · Email: ${sum.emailDelivered} delivered, ${sum.emailFailed} failed`
+          : `Broadcast sent (${res.inAppCount} in-app, ${res.email?.sent || 0} email)!`,
+        "success"
+      );
       setTitle("");
       setBody("");
       setExtraEmails("");
-      if (targets.includes("selected")) setSelectedUserIds([]);
       loadStats();
     } catch (err) {
-      toast((err as ApiError).message, "error");
+      toast((err as ApiError).message || "Broadcast failed.", "error");
     } finally {
       setSending(false);
     }
   };
 
   const CATEGORIES = [
-    { id: "all", label: "All (+ Guests)", icon: Globe2 },
-    { id: "business", label: "Businesses", icon: Building2 },
-    { id: "investor", label: "Investors", icon: CircleDollarSign },
-    { id: "consultant", label: "Consultants", icon: Briefcase },
-    { id: "client", label: "Users / Clients", icon: UserCheck },
-    { id: "guest", label: "Guests Only", icon: Smartphone },
-    { id: "selected", label: "Selected Users", icon: Users },
+    { id: "all", label: "All (+ Guests)", icon: Globe2, count: users.length },
+    { id: "business", label: "Businesses", icon: Building2, count: users.filter((u) => u.role === "business").length },
+    { id: "consultant", label: "Consultants", icon: Briefcase, count: users.filter((u) => u.role === "consultant").length },
+    { id: "partner", label: "Partners", icon: Handshake, count: users.filter((u) => u.role === "partner").length },
+    { id: "client", label: "Users / Clients", icon: UserCheck, count: users.filter((u) => u.role === "client").length },
+    { id: "guest", label: "Guests Only", icon: Smartphone, count: stats.guestDevices },
+    { id: "selected", label: "Custom Selection", icon: Users, count: selectedUserIds.length },
   ];
+
+  const ds = lastResult?.deliverySummary;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1d5744]">
-            <Bell size={12} /> Firebase FCM (Web + React Native) · Zoho Email · Google Meet
+            <Bell size={12} /> Firebase FCM (Web + React Native) · Zoho Email · In-App Bell
           </p>
           <h1 className="mt-1 text-xl font-bold text-[#0a2e24] dark:text-slate-50">
             Notification Broadcast Center
           </h1>
           <p className="text-xs text-slate-500">
-            Send real-time mobile notification bar pushes, in-app alerts, and Zoho emails by category.
+            Switch tabs to view matching users, check/uncheck recipients, send mail or notifications, and inspect exact delivery counts.
           </p>
         </div>
         <button
@@ -201,10 +272,10 @@ function Inner() {
         </div>
         <div className="ba-card p-4">
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Business Devices</span>
-            <Building2 size={15} className="text-[#0a2e24]" />
+            <span>Total Accounts</span>
+            <Users size={15} className="text-[#0a2e24]" />
           </div>
-          <p className="mt-2 text-2xl font-bold tabular-nums">{stats.businessDevices}</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums">{users.length}</p>
           <p className="mt-0.5 text-[10px] text-slate-500">Guests: {stats.guestDevices}</p>
         </div>
         <div className="ba-card p-4">
@@ -227,15 +298,13 @@ function Inner() {
           <p className="mt-2 text-sm font-bold text-[#0a2e24] dark:text-slate-100">
             {stats.googleMeetConfigured ? "Google Meet Live ✓" : "Room Fallback"}
           </p>
-          <p className="mt-0.5 text-[10px] text-slate-500">
-            Zoom: {stats.zoomConfigured ? "Connected" : "Fallback Room"}
-          </p>
+          <p className="mt-0.5 text-[10px] text-slate-500">Zoom: {stats.zoomConfigured ? "Connected" : "Fallback Room"}</p>
         </div>
       </div>
 
       {/* Composer */}
       <form onSubmit={send} className="ba-card space-y-5 p-5 text-xs sm:p-6">
-        {/* Delivery Channels */}
+        {/* 1. Delivery Channels */}
         <div>
           <p className="mb-2 font-bold text-[#0a2e24] dark:text-slate-100">1. Delivery Channels</p>
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -291,70 +360,131 @@ function Inner() {
           </div>
         </div>
 
-        {/* Category Targeting */}
+        {/* 2. Target Category Tabs */}
         <div>
           <p className="mb-2 font-bold text-[#0a2e24] dark:text-slate-100">2. Target Category / Audience</p>
           <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((c) => {
               const Icon = c.icon;
-              const active = targets.includes(c.id);
+              const active = activeTab === c.id;
               return (
                 <button
                   key={c.id}
                   type="button"
-                  onClick={() => toggleCategory(c.id)}
+                  onClick={() => selectTab(c.id)}
                   className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-semibold transition ${
                     active
                       ? "border-[#0a2e24] bg-[#0a2e24] text-[#dce4c9]"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-[#eef1e8] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                   }`}
                 >
-                  <Icon size={13} /> {c.label}
+                  <Icon size={13} />
+                  <span>{c.label}</span>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${active ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                    {c.count}
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Selected User Picker */}
-        {targets.includes("selected") && (
+        {/* 3. Related Users Table with Checkboxes (updates live per selected tab!) */}
+        {activeTab !== "guest" && (
           <div className="space-y-2.5 rounded-xl border border-[#c8d4b4] bg-[#faf8f4] p-4 dark:border-slate-700 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <p className="font-bold text-[#0a2e24] dark:text-slate-100">Pick Users ({selectedUserIds.length} selected)</p>
-              {selectedUserIds.length > 0 && (
-                <button type="button" onClick={() => setSelectedUserIds([])} className="text-[11px] font-semibold text-rose-600 hover:underline">
-                  Clear
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-bold text-[#0a2e24] dark:text-slate-100">
+                  Recipients ({selectedUserIds.length} selected of {users.length} total · {visibleUsers.length} shown in this tab)
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Check/uncheck individual users to send email or notifications only to selected accounts.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAllVisible}
+                  className="rounded-lg border border-[#c8d4b4] bg-[#eef3e8] px-2.5 py-1 text-[11px] font-bold text-[#0a2e24]"
+                >
+                  {allVisibleSelected ? "Uncheck All Shown" : "Check All Shown"}
                 </button>
-              )}
+                {selectedUserIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedUserIds([])}
+                    className="text-[11px] font-semibold text-rose-600 hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
             </div>
+
             <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-950">
               <Search size={13} className="text-slate-400" />
-              <input value={userSearch} onChange={(e) => setUserSearch(e.target.value)} placeholder="Search name, email, or role..." className="min-w-0 flex-1 bg-transparent outline-none" />
+              <input
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search by name, email, city, phone, or role..."
+                className="min-w-0 flex-1 bg-transparent outline-none"
+              />
             </div>
-            <div className="max-h-48 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-950">
-              {filteredUsers.map((u) => {
-                const checked = selectedUserIds.includes(u._id);
-                return (
-                  <button
-                    key={u._id}
-                    type="button"
-                    onClick={() =>
-                      setSelectedUserIds((prev) =>
-                        prev.includes(u._id) ? prev.filter((id) => id !== u._id) : [...prev, u._id]
-                      )
-                    }
-                    className={`flex w-full items-center justify-between px-3 py-2 text-left ${checked ? "bg-[#eef1e8]/70" : "hover:bg-slate-50"}`}
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-slate-100">{u.name}</p>
-                      <p className="text-[10px] text-slate-500">{u.email} · {u.role}</p>
-                    </div>
-                    <span className={`flex h-4 w-4 items-center justify-center rounded border ${checked ? "border-[#0a2e24] bg-[#0a2e24] text-white" : "border-slate-300"}`}>
-                      {checked && <Check size={10} strokeWidth={3} />}
-                    </span>
-                  </button>
-                );
-              })}
+
+            <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
+              <table className="w-full text-left text-[11px]">
+                <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 dark:bg-slate-900">
+                  <tr>
+                    <th className="w-10 px-3 py-2">
+                      <input type="checkbox" checked={allVisibleSelected} onChange={toggleAllVisible} />
+                    </th>
+                    <th className="px-3 py-2">Name &amp; Email</th>
+                    <th className="px-3 py-2">Role</th>
+                    <th className="hidden px-3 py-2 sm:table-cell">Phone / WhatsApp</th>
+                    <th className="hidden px-3 py-2 md:table-cell">City</th>
+                    <th className="px-3 py-2 text-right">Devices</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {visibleUsers.map((u) => {
+                    const checked = selectedUserIds.includes(u._id);
+                    const phoneVal = u.whatsappNumber || u.phone || "—";
+                    const devCount = u.fcmTokens?.length || 0;
+                    return (
+                      <tr
+                        key={u._id}
+                        onClick={() => toggleUser(u._id)}
+                        className={`cursor-pointer transition ${checked ? "bg-[#eef3e8]/70 dark:bg-emerald-950/30" : "hover:bg-slate-50 dark:hover:bg-slate-900"}`}
+                      >
+                        <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" checked={checked} onChange={() => toggleUser(u._id)} />
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <p className="font-semibold text-[#0a2e24] dark:text-white">{u.name}</p>
+                          <p className="text-[10px] text-slate-500">{u.email}</p>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            {u.role}
+                          </span>
+                        </td>
+                        <td className="hidden px-3 py-2.5 text-slate-600 sm:table-cell dark:text-slate-300">{phoneVal}</td>
+                        <td className="hidden px-3 py-2.5 text-slate-500 md:table-cell">{u.city || "—"}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold tabular-nums text-[#1d5744]">
+                          {devCount > 0 ? `${devCount} ✓` : "0"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {visibleUsers.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                        No users found in this tab.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
@@ -393,30 +523,107 @@ function Inner() {
           />
         )}
 
-        {lastResult && (
-          <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
-            <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-[#1d5744]" />
-            <div className="space-y-0.5 text-[11px]">
-              <p className="font-bold">Last Broadcast Summary</p>
-              <p>
-                In-App: <strong>{lastResult.inAppCount}</strong> · Push:{" "}
-                <strong>{lastResult.push?.sent || 0}</strong> device(s)
-                {lastResult.push?.reason ? ` (${lastResult.push.reason})` : ""} · Email (Zoho):{" "}
-                <strong>{lastResult.email?.sent || 0}</strong> sent
-                {lastResult.email?.failed ? ` (${lastResult.email.failed} failed)` : ""}
-              </p>
-            </div>
-          </div>
-        )}
-
         <button
           type="submit"
           disabled={sending}
           className="ba-btn-primary inline-flex h-10 items-center gap-1.5 rounded-lg px-6 font-semibold disabled:opacity-60"
         >
-          <Send className="h-3.5 w-3.5" /> {sending ? "Sending..." : "Send Notification Now"}
+          <Send className="h-3.5 w-3.5" />
+          {sending
+            ? "Sending Broadcast..."
+            : activeTab === "guest"
+              ? "Send to Guest Devices"
+              : `Send to ${selectedUserIds.length} Selected User${selectedUserIds.length === 1 ? "" : "s"}`}
         </button>
       </form>
+
+      {/* Detailed Delivery Report */}
+      {ds && (
+        <div className="ba-card space-y-4 p-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-sm font-bold text-[#0a2e24] dark:text-white">
+              <CheckCircle2 className="h-4 w-4 text-[#1d5744]" /> Broadcast Delivery Report
+            </h2>
+            <span className="text-[11px] text-slate-500">
+              Total Targeted: <strong>{ds.totalTargeted}</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+              <p className="text-[10px] font-bold uppercase text-emerald-800">Delivered Users</p>
+              <p className="mt-1 text-2xl font-extrabold text-[#124034]">{ds.delivered}</p>
+            </div>
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3">
+              <p className="text-[10px] font-bold uppercase text-red-700">Not Delivered</p>
+              <p className="mt-1 text-2xl font-extrabold text-red-700">{ds.notDelivered}</p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-[#faf8f4] p-3">
+              <p className="text-[10px] font-bold uppercase text-slate-500">Email Sent / Failed</p>
+              <p className="mt-1 text-lg font-bold text-[#0a2e24]">
+                {ds.emailDelivered} <span className="text-slate-400">/</span>{" "}
+                <span className={ds.emailFailed > 0 ? "text-red-600" : "text-slate-500"}>{ds.emailFailed}</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-[#faf8f4] p-3">
+              <p className="text-[10px] font-bold uppercase text-slate-500">In-App / Push Sent</p>
+              <p className="mt-1 text-lg font-bold text-[#0a2e24]">
+                {ds.inAppDelivered} <span className="text-slate-400">/</span> {ds.pushDelivered}
+              </p>
+            </div>
+          </div>
+
+          {ds.details.length > 0 && (
+            <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700">
+              <table className="w-full text-left text-[11px]">
+                <thead className="sticky top-0 bg-slate-50 text-[10px] uppercase text-slate-500 dark:bg-slate-900">
+                  <tr>
+                    <th className="px-3 py-2">Recipient</th>
+                    <th className="px-3 py-2">Role</th>
+                    <th className="px-3 py-2">In-App</th>
+                    <th className="px-3 py-2">Email Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {ds.details.map((r, i) => (
+                    <tr key={`${r.email}-${i}`}>
+                      <td className="px-3 py-2">
+                        <p className="font-semibold text-[#0a2e24] dark:text-white">{r.name}</p>
+                        <p className="text-[10px] text-slate-500">{r.email}</p>
+                      </td>
+                      <td className="px-3 py-2 uppercase text-slate-500">{r.role}</td>
+                      <td className="px-3 py-2">
+                        {r.inApp ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-[#1d5744]">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Sent
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2">
+                        {r.emailStatus === "delivered" ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-[#1d5744]">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Delivered
+                          </span>
+                        ) : r.emailStatus === "failed" ? (
+                          <span className="inline-flex items-center gap-1 font-bold text-red-600">
+                            <XCircle className="h-3.5 w-3.5" /> Failed {r.emailReason ? `(${r.emailReason})` : ""}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-slate-400">
+                            <AlertCircle className="h-3 w-3" /> Skipped
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

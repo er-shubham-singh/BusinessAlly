@@ -9,7 +9,7 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || "ba-dev-jwt-secret-key-change-me",
   unsubscribeSecret: process.env.UNSUBSCRIBE_SECRET || "ba-dev-hmac-secret-change-me",
   clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
-  publicSiteUrl: (process.env.PUBLIC_SITE_URL || "https://www.businessally.in").replace(/\/+$/, ""),
+  publicSiteUrl: (process.env.PUBLIC_SITE_URL || "https://www.pairwork.cv").replace(/\/+$/, ""),
   razorpayKeyId: process.env.RAZORPAY_KEY_ID || "",
   razorpayKeySecret: process.env.RAZORPAY_KEY_SECRET || "",
   razorpayWebhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || "",

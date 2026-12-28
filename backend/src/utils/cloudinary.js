@@ -118,6 +118,46 @@ export async function uploadRawToCloudinary({
   return json;
 }
 
+export async function uploadVideoToCloudinary({
+  buffer,
+  mimeType = "video/mp4",
+  fileName = "lecture.mp4",
+  folder = "businessally/courses/videos",
+}) {
+  const { cloudName, apiKey, apiSecret } = getCloudinaryCreds();
+  if (!cloudName || !apiKey || !apiSecret) {
+    const err = new Error("Cloudinary is not configured in backend/.env");
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = signCloudinaryParams({ folder, timestamp }, apiSecret);
+
+  const form = new FormData();
+  form.append("file", new Blob([buffer], { type: mimeType }), fileName);
+  form.append("api_key", apiKey);
+  form.append("timestamp", String(timestamp));
+  form.append("folder", folder);
+  form.append("signature", signature);
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`;
+  const response = await fetch(endpoint, { method: "POST", body: form });
+  const json = await response.json().catch(() => null);
+
+  if (!response.ok || !json?.secure_url) {
+    const detail =
+      json?.error?.message ||
+      response.headers.get("x-cld-error") ||
+      `Cloudinary returned HTTP ${response.status}`;
+    const err = new Error(`Cloudinary (${response.status}): ${detail}`);
+    err.statusCode = response.status || 502;
+    throw err;
+  }
+
+  return json;
+}
+
 export async function deleteCloudinaryImage(publicId) {
   const { cloudName, apiKey, apiSecret } = getCloudinaryCreds();
   if (!cloudName || !apiKey || !apiSecret || !publicId) return null;

@@ -26,7 +26,7 @@ export function buildEnterpriseEmail({
       ? ctaUrl
       : `${safeSite}${ctaUrl.startsWith("/") ? "" : "/"}${ctaUrl}`
     : safeSite;
-  const unsubToken = signUnsubscribeToken(toEmail || "user@businessally.in", unsubscribeCategory);
+  const unsubToken = signUnsubscribeToken(toEmail || "user@pairwork.cv", unsubscribeCategory);
   const unsubUrl = `${safeSite}/unsubscribe?token=${encodeURIComponent(unsubToken)}`;
 
   const detailsRows = details

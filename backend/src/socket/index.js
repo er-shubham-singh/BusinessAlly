@@ -7,7 +7,7 @@ let ioInstance = null;
 export function initSocket(httpServer) {
   ioInstance = new Server(httpServer, {
     cors: {
-      origin: [env.clientUrl, env.publicSiteUrl, "http://localhost:3000", "http://127.0.0.1:3000"],
+      origin: [env.clientUrl, env.publicSiteUrl, "https://www.pairwork.cv", "https://pairwork.cv", "http://localhost:3000", "http://127.0.0.1:3000"],
       credentials: true,
     },
   });
@@ -31,6 +31,9 @@ export function initSocket(httpServer) {
   ioInstance.on("connection", (socket) => {
     if (socket.userId) {
       socket.join(`user:${socket.userId}`);
+      if (socket.userRole === "admin") {
+        socket.join("role:admin");
+      }
       socket.emit("socket:ready", { userId: socket.userId, role: socket.userRole });
     }
 
@@ -87,4 +90,9 @@ export function emitToConversation(conversationId, event, payload) {
 export function emitToBooking(bookingId, event, payload) {
   if (!ioInstance || !bookingId) return;
   ioInstance.to(`booking:${String(bookingId)}`).emit(event, payload);
+}
+
+export function emitToAdmins(event, payload) {
+  if (!ioInstance) return;
+  ioInstance.to("role:admin").emit(event, payload);
 }

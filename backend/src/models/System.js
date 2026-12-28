@@ -20,7 +20,7 @@ const notificationSchema = new mongoose.Schema(
     body: { type: String, required: true },
     type: {
       type: String,
-      enum: ["system", "approval", "payment", "chat", "meeting", "course", "event", "blog", "bid", "outbid", "bid_competing", "bid_status", "broadcast"],
+      enum: ["system", "approval", "payment", "chat", "meeting", "course", "event", "blog", "bid", "outbid", "bid_competing", "bid_status", "broadcast", "inquiry"],
       default: "system",
     },
     linkUrl: { type: String, default: "" },
@@ -58,7 +58,8 @@ export const Coupon = mongoose.model("Coupon", couponSchema);
 
 const inquirySchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ["contact", "service", "career", "partner"], default: "contact" },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null, index: true },
+    type: { type: String, enum: ["contact", "service", "career", "partner", "course", "support"], default: "contact" },
     name: { type: String, required: true },
     email: { type: String, required: true, lowercase: true },
     phone: { type: String, default: "" },
@@ -67,6 +68,15 @@ const inquirySchema = new mongoose.Schema(
     message: { type: String, required: true },
     status: { type: String, enum: ["new", "in_progress", "resolved"], default: "new" },
     adminNote: { type: String, default: "" },
+    replies: [
+      {
+        senderRole: { type: String, enum: ["user", "admin"], required: true },
+        senderName: { type: String, default: "" },
+        body: { type: String, required: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    lastReplyAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

@@ -6,8 +6,10 @@ import { ArrowUpRight, BadgeCheck, Briefcase, Clock, Lock, MapPin, Search, Unloc
 import { apiFetch } from "@/lib/api";
 import { formatCompactINR, getInitials } from "@/lib/format";
 import { useUI } from "@/lib/ui-context";
-import { BrandLoader, OutreachButtons, Pagination } from "@/components/SharedBits";
+import { OutreachButtons } from "@/components/SharedBits";
+import { CardSkeletonGrid } from "@/components/ui/Loader";
 import { TiltCard3D } from "@/components/TiltCard3D";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface PartnerItem {
   _id: string;
@@ -53,6 +55,7 @@ export default function BusinessPartnersPage() {
 
   const [items, setItems] = useState<PartnerItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [q, setQ] = useState("");
   const [partnerType, setPartnerType] = useState("");
   const [page, setPage] = useState(1);
@@ -60,25 +63,39 @@ export default function BusinessPartnersPage() {
   const [viewed, setViewed] = useState<PartnerItem | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
     try {
       const qs = new URLSearchParams();
       if (q.trim()) qs.set("q", q.trim());
       if (partnerType) qs.set("partnerType", partnerType);
       qs.set("page", String(page));
+      qs.set("limit", "15");
       const data = await apiFetch<{ items: PartnerItem[]; pagination: { totalPages: number } }>(
         `/partners?${qs.toString()}`
       );
-      setItems(data.items || []);
+      const next = data.items || [];
+      setItems((prev) => {
+        if (page === 1) return next;
+        const seen = new Set(prev.map((x) => x._id));
+        return [...prev, ...next.filter((x) => !seen.has(x._id))];
+      });
       setTotalPages(data.pagination?.totalPages || 1);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [q, partnerType, page]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: page < totalPages,
+    loading: loading || loadingMore,
+    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+  });
 
   const handleOpen = (item: PartnerItem) => {
     const unlocked = Boolean(item.isUnlocked || isProfileUnlocked("partner", item._id));
@@ -160,7 +177,9 @@ export default function BusinessPartnersPage() {
       </div>
 
       {loading ? (
-        <BrandLoader />
+        <div className="mt-6">
+          <CardSkeletonGrid count={6} />
+        </div>
       ) : items.length === 0 ? (
         <div className="ba-card mt-8 p-12 text-center text-sm text-slate-500">
           No business partners match your filter yet.
@@ -312,7 +331,9 @@ export default function BusinessPartnersPage() {
               );
             })}
           </div>
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          <div ref={sentinelRef} className="mt-6">
+            {loadingMore && <CardSkeletonGrid count={3} />}
+          </div>
         </>
       )}
 

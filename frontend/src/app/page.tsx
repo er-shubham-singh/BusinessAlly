@@ -94,9 +94,9 @@ export default function HomePage() {
     {
       title: "Business Owner Networking",
       short: "Networking",
-      desc: "Connect directly with founders, CXOs, agency owners, and executive co-founders through live chat & email.",
+      desc: "Connect directly with founders, CXOs, agency owners, and business partners through live chat, email & WhatsApp.",
       icon: Users,
-      href: "/co-founders",
+      href: "/business-partners",
     },
     {
       title: "1:1 Specialist Consulting",
@@ -370,8 +370,8 @@ export default function HomePage() {
                 <Link href="/founders" className="vuronix-gradient-btn inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white">
                   Explore Founders <ArrowRight size={16} />
                 </Link>
-                <Link href="/co-founders" className="inline-flex h-11 items-center rounded-full border border-white/20 px-6 text-sm font-semibold text-white hover:bg-white/10">
-                  Find My Co-Founder
+                <Link href="/business-partners" className="inline-flex h-11 items-center rounded-full border border-white/20 px-6 text-sm font-semibold text-white hover:bg-white/10">
+                  Business Partners
                 </Link>
               </div>
             </div>
@@ -380,7 +380,7 @@ export default function HomePage() {
                 { title: "Verified Business Directory", icon: Layers, sub: "Work-email verified profiles & listings" },
                 { title: "Real-Time Scheduling", icon: Clock, sub: "Auto-unlocked Meet & Zoom session links" },
                 { title: "Pan-India Reach", icon: Globe2, sub: "Bengaluru, Mumbai, Delhi NCR, Pune & more" },
-                { title: "Co-Founder & Talent Match", icon: Users, sub: "Connect CTOs, CFOs, CXOs & leaders" },
+                { title: "Partner & Talent Match", icon: Users, sub: "Connect silent partners, operators & leaders" },
               ].map((card) => {
                 const Icon = card.icon;
                 return (

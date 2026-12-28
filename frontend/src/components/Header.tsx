@@ -181,7 +181,6 @@ export function Header() {
                     { href: "/businesses?offeringType=Services", label: "Services Directory", icon: Briefcase },
                     { href: "/consultancy", label: "Explore Consultants", icon: Briefcase, count: counts.consultants },
                     { href: "/founders", label: "Founders Network", icon: User, count: counts.founders },
-                    { href: "/co-founders", label: "Find My Co-Founder", icon: UserPlus, count: counts.cofounders },
                     { href: "/business-partners", label: "Business Partners", icon: Handshake, count: counts.partners ?? 0 },
                   ].map((item) => {
                     const Icon = item.icon;

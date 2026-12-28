@@ -10,18 +10,18 @@ import { GlobalOverlays } from "@/components/GlobalOverlays";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.businessally.in"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://www.pairwork.cv"),
   title: {
     default: "PairWork — Business Discovery, Products & Services, Networking & Consulting",
     template: "%s | PairWork",
   },
   description:
-    "Discover verified Indian businesses, explore listed products and services, network with founders and executive co-founders, and book 1-on-1 specialist consultants.",
+    "Discover verified Indian businesses, explore listed products and services, network with founders and business partners, and book 1-on-1 specialist consultants.",
   openGraph: {
     title: "PairWork — Business Discovery, Products & Services, Networking & Consulting",
     description:
       "India's platform for business discovery, product & service listings, peer networking, and 1-on-1 consulting.",
-    url: "https://www.businessally.in",
+    url: "https://www.pairwork.cv",
     siteName: "PairWork",
     type: "website",
   },

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Circle, PanelRightClose, PanelRightOpen, PlayCircle } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle2, Circle, Download, Lock, PanelRightClose, PanelRightOpen, PlayCircle } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useUI } from "@/lib/ui-context";
 import { BrandLoader } from "@/components/SharedBits";
@@ -32,10 +32,20 @@ interface CourseData {
 interface Enrollment {
   completedLectureIds: string[];
   progressPct: number;
+  completedAt?: string;
+  certificateId?: string;
   notes: { lectureId: string; content: string; createdAt: string }[];
   questions: { title: string; body: string; authorName: string; createdAt: string }[];
   reviewRating: number;
   reviewComment: string;
+}
+
+function getEmbedUrl(url = ""): string | null {
+  const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/);
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
+  const vm = url.match(/vimeo\.com\/(\d+)/);
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
+  return null;
 }
 
 export default function CourseLearnPlayerPage() {
@@ -138,6 +148,29 @@ export default function CourseLearnPlayerPage() {
   const progress = enrollment?.progressPct || 0;
   const tabs = ["Search", "Overview", "Q&A", "Notes", "Announcements", "Reviews", "Learning tools"];
 
+  const downloadCertificate = async () => {
+    try {
+      const token = typeof window !== "undefined" ? localStorage.getItem("ba_token") : "";
+      const res = await fetch(`/api/v1/courses/${course.slug}/certificate.pdf`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d?.message || "Complete 100% of lectures to unlock your certificate.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${course.slug}-certificate.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Certificate downloaded!", "success");
+    } catch (err) {
+      toast((err as Error).message || "Certificate unavailable.", "error");
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-slate-950">
       {/* Slim #0a2e24 Udemy-style Top Bar */}
@@ -151,7 +184,22 @@ export default function CourseLearnPlayerPage() {
           <p className="truncate text-xs font-semibold sm:text-sm">{course.title}</p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {progress >= 100 && (
+            <button
+              type="button"
+              onClick={downloadCertificate}
+              className="inline-flex items-center gap-1 rounded-full bg-[#dce4c9] px-3 py-1 text-[11px] font-bold text-[#0a2e24] hover:bg-white"
+            >
+              <Award className="h-3.5 w-3.5" /> Certificate
+            </button>
+          )}
+          <a
+            href={`/api/v1/courses/${course.slug}/syllabus.pdf`}
+            className="hidden items-center gap-1 rounded border border-white/25 px-2 py-1 text-[11px] text-[#dce4c9] hover:bg-white/10 md:inline-flex"
+          >
+            <Download className="h-3 w-3" /> Syllabus
+          </a>
           {/* Progress ring */}
           <div className="flex items-center gap-2 text-xs">
             <svg className="h-6 w-6 -rotate-90" viewBox="0 0 24 24">
@@ -184,22 +232,47 @@ export default function CourseLearnPlayerPage() {
         <div className="min-w-0 flex-1">
           <div className="aspect-video w-full bg-slate-950">
             {activeLecture?.videoUrl ? (
-              <video
-                key={activeLecture._id}
-                src={activeLecture.videoUrl}
-                controls
-                className="h-full w-full"
-              />
+              getEmbedUrl(activeLecture.videoUrl) ? (
+                <iframe
+                  key={activeLecture._id}
+                  src={getEmbedUrl(activeLecture.videoUrl)!}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full"
+                />
+              ) : (
+                <video
+                  key={activeLecture._id}
+                  src={activeLecture.videoUrl}
+                  controls
+                  className="h-full w-full"
+                />
+              )
             ) : (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center text-slate-300">
-                <PlayCircle className="h-12 w-12 text-[#dce4c9]" />
-                <p className="mt-3 text-sm font-semibold">Enroll to unlock full HD lecture video</p>
+                <Lock className="h-10 w-10 text-amber-400" />
+                <p className="mt-3 text-sm font-semibold">This lecture is locked — Enroll to unlock full HD videos &amp; certificate</p>
                 <Link href={`/courses/${course.slug}`} className="ba-btn-primary mt-4 rounded-lg px-5 py-2 text-xs font-semibold">
-                  Go to Course Page
+                  Enroll &amp; Unlock Course
                 </Link>
               </div>
             )}
           </div>
+
+          {progress >= 100 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-200 bg-[#eef3e8] px-5 py-3 text-xs text-[#0a2e24]">
+              <div className="flex items-center gap-2">
+                <Award className="h-5 w-5 text-[#1d5744]" />
+                <div>
+                  <p className="font-bold">Congratulations! Course Completed (100%)</p>
+                  <p className="text-[11px] opacity-80">Your verified PairWork Certificate of Completion is ready to download.</p>
+                </div>
+              </div>
+              <button type="button" onClick={downloadCertificate} className="ba-btn-primary inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-bold">
+                <Download className="h-3.5 w-3.5" /> Download Certificate PDF
+              </button>
+            </div>
+          )}
 
           {/* 7 Learning Tabs */}
           <div className="border-b border-slate-200 px-4 dark:border-slate-800">
@@ -342,8 +415,13 @@ export default function CourseLearnPlayerPage() {
                             )}
                           </button>
                           <div className="min-w-0 flex-1">
-                            <p className="font-medium text-slate-800 dark:text-slate-100">{lec.title}</p>
-                            <p className="mt-0.5 text-[10px] text-slate-500">{lec.durationMinutes} min</p>
+                            <p className="flex items-center gap-1 font-medium text-slate-800 dark:text-slate-100">
+                              <span className="truncate">{lec.title}</span>
+                              {!enrollment && !lec.isFreePreview && <Lock className="h-3 w-3 shrink-0 text-amber-600" />}
+                            </p>
+                            <p className="mt-0.5 text-[10px] text-slate-500">
+                              {lec.durationMinutes} min{lec.isFreePreview && !enrollment ? " · Free Preview" : ""}
+                            </p>
                           </div>
                         </div>
                       );

@@ -43,17 +43,18 @@ export async function broadcastToAudience({
   }
 
   let users = [];
+  const validRoles = ["business", "investor", "consultant", "partner", "client", "admin"];
   const isSelected = audienceTargets.includes("selected");
-  const isGuestOnly = audienceTargets.includes("guest") && !audienceTargets.some((t) => ["all", "business", "investor", "consultant", "client", "admin"].includes(t));
+  const isGuestOnly = audienceTargets.includes("guest") && !audienceTargets.some((t) => ["all", ...validRoles].includes(t));
 
-  if (isSelected) {
-    users = userIds.length
-      ? await User.find({ _id: { $in: userIds }, isActive: true }).select("_id email name role").lean()
-      : [];
+  if (Array.isArray(userIds) && userIds.length > 0) {
+    users = await User.find({ _id: { $in: userIds }, isActive: true }).select("_id email name role").lean();
+  } else if (isSelected) {
+    users = [];
   } else if (!isGuestOnly) {
     const query = { isActive: true };
     if (!audienceTargets.includes("all")) {
-      const roles = audienceTargets.filter((t) => ["business", "investor", "consultant", "client", "admin"].includes(t));
+      const roles = audienceTargets.filter((t) => validRoles.includes(t));
       query.role = { $in: roles };
     }
     users = await User.find(query).select("_id email name role").lean();
@@ -63,6 +64,20 @@ export async function broadcastToAudience({
   let emailSent = 0;
   let emailFailed = 0;
   let pushResult = { sent: 0, failed: 0, skipped: true, reason: "channel_disabled" };
+  const detailsMap = new Map();
+
+  for (const u of users) {
+    const emailKey = String(u.email || "").toLowerCase();
+    detailsMap.set(emailKey || String(u._id), {
+      userId: String(u._id),
+      name: u.name || "User",
+      email: emailKey,
+      role: u.role || "client",
+      inApp: false,
+      emailStatus: channels.email !== false ? "pending" : "skipped",
+      emailReason: "",
+    });
+  }
 
   if (channels.push !== false) {
     if (users.length > 0) {
@@ -88,12 +103,14 @@ export async function broadcastToAudience({
           createdAt: savedDoc?.createdAt || new Date(),
         });
         inAppCount++;
+        const k = String(u.email || "").toLowerCase() || String(u._id);
+        if (detailsMap.has(k)) detailsMap.get(k).inApp = true;
       }
     }
 
     pushResult = await sendBroadcastPush({
       audienceTargets,
-      userIds,
+      userIds: users.length > 0 ? users.map((u) => String(u._id)) : userIds,
       title,
       body,
       link: linkUrl,
@@ -110,6 +127,18 @@ export async function broadcastToAudience({
     );
 
     for (const addr of recipientEmails) {
+      if (!detailsMap.has(addr)) {
+        detailsMap.set(addr, {
+          userId: "",
+          name: "External Email",
+          email: addr,
+          role: "external",
+          inApp: false,
+          emailStatus: "pending",
+          emailReason: "",
+        });
+      }
+      const row = detailsMap.get(addr);
       try {
         const res = await sendTransactionalEmail({
           to: addr,
@@ -121,19 +150,44 @@ export async function broadcastToAudience({
           ctaUrl: linkUrl,
           category,
         });
-        if (res.sent) emailSent++;
-        else emailFailed++;
-      } catch {
+        if (res.sent) {
+          emailSent++;
+          row.emailStatus = "delivered";
+        } else {
+          emailFailed++;
+          row.emailStatus = "failed";
+          row.emailReason = res.reason || "Not delivered";
+        }
+      } catch (err) {
         emailFailed++;
+        row.emailStatus = "failed";
+        row.emailReason = err?.message || "Send error";
       }
     }
   }
+
+  const recipientDetails = Array.from(detailsMap.values());
+  const deliveredUsers = recipientDetails.filter((r) => r.inApp || r.emailStatus === "delivered").length;
+  const failedUsers = recipientDetails.filter(
+    (r) => !r.inApp && r.emailStatus === "failed"
+  ).length;
 
   return {
     notified: inAppCount || emailSent || pushResult.sent || 0,
     inAppCount,
     push: pushResult,
     email: { sent: emailSent, failed: emailFailed },
+    deliverySummary: {
+      totalTargeted: recipientDetails.length,
+      delivered: deliveredUsers,
+      notDelivered: failedUsers,
+      emailDelivered: emailSent,
+      emailFailed,
+      inAppDelivered: inAppCount,
+      pushDelivered: pushResult.sent || 0,
+      pushFailed: pushResult.failed || 0,
+      details: recipientDetails,
+    },
   };
 }
 

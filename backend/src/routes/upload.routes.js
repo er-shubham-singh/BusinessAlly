@@ -7,6 +7,7 @@ import {
   isCloudinaryConfigured,
   uploadImageToCloudinary,
   uploadRawToCloudinary,
+  uploadVideoToCloudinary,
 } from "../utils/cloudinary.js";
 
 const router = express.Router();
@@ -26,6 +27,15 @@ const pdfUpload = multer({
   fileFilter: (req, file, cb) => {
     if (file.mimetype === "application/pdf" || /\.pdf$/i.test(file.originalname || "")) cb(null, true);
     else cb(new Error("Only PDF files are allowed."));
+  },
+});
+
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype?.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.originalname || "")) cb(null, true);
+    else cb(new Error("Only video files (MP4, WebM, MOV) are allowed."));
   },
 });
 
@@ -93,6 +103,36 @@ router.post(
       message: "PDF uploaded to Cloudinary.",
       url: result.secure_url,
       publicId: result.public_id,
+      bytes: result.bytes,
+      provider: "cloudinary",
+    });
+  })
+);
+
+router.post(
+  "/video",
+  requireAuth,
+  videoUpload.single("video"),
+  asyncHandler(async (req, res) => {
+    if (!req.file?.buffer) throw new AppError(400, "MISSING_VIDEO", "Please attach a video file.");
+    const cleanFolder =
+      typeof req.body?.folder === "string" && req.body.folder.trim()
+        ? `businessally/${req.body.folder.trim().replace(/[^a-zA-Z0-9/_-]/g, "")}`
+        : "businessally/courses/videos";
+
+    const result = await uploadVideoToCloudinary({
+      buffer: req.file.buffer,
+      mimeType: req.file.mimetype || "video/mp4",
+      fileName: req.file.originalname || "lecture.mp4",
+      folder: cleanFolder,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Video uploaded to Cloudinary.",
+      url: result.secure_url,
+      publicId: result.public_id,
+      duration: result.duration || 0,
       bytes: result.bytes,
       provider: "cloudinary",
     });

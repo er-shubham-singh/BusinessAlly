@@ -93,6 +93,8 @@ interface UIContextValue {
   unreadConsultancyMessages: number;
   unreadConsultancyByBooking: Record<string, number>;
   refreshUnreadConsultancy: () => Promise<void>;
+  adminNewInquiries: number;
+  setAdminNewInquiries: (n: number) => void;
 }
 
 const defaultCounts: PublicCounts = {
@@ -159,6 +161,8 @@ const UIContext = createContext<UIContextValue>({
   unreadConsultancyMessages: 0,
   unreadConsultancyByBooking: {},
   refreshUnreadConsultancy: async () => {},
+  adminNewInquiries: 0,
+  setAdminNewInquiries: () => {},
 });
 
 export function UIProvider({ children }: { children: React.ReactNode }) {
@@ -190,6 +194,7 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadConsultancyMessages, setUnreadConsultancyMessages] = useState(0);
   const [unreadConsultancyByBooking, setUnreadConsultancyByBooking] = useState<Record<string, number>>({});
+  const [adminNewInquiries, setAdminNewInquiries] = useState(0);
 
   const refreshUnreadConsultancy = useCallback(async () => {
     if (!user) {
@@ -251,8 +256,14 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       setUnreadNotifications(0);
       setUnreadConsultancyMessages(0);
       setUnreadConsultancyByBooking({});
+      setAdminNewInquiries(0);
       setUnlockedKeys(new Set());
       return;
+    }
+    if (user.role === "admin") {
+      apiFetch<{ count: number }>("/admin/inquiries/count")
+        .then((d) => setAdminNewInquiries(d.count || 0))
+        .catch(() => {});
     }
     apiFetch<{ unreadCount: number }>("/notifications")
       .then((d) => setUnreadNotifications(d.unreadCount || 0))
@@ -300,13 +311,53 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         },
       });
     };
+    const onInquiryNew = (payload: { inquiry?: { name?: string; subject?: string }; newCount?: number }) => {
+      if (user.role !== "admin") return;
+      if (typeof payload?.newCount === "number") setAdminNewInquiries(payload.newCount);
+      else setAdminNewInquiries((n) => n + 1);
+      toast(payload?.inquiry?.subject || "A user submitted a new enquiry.", "info", {
+        title: `New Enquiry — ${payload?.inquiry?.name || "User"}`,
+        duration: 6000,
+        action: {
+          label: "View Enquiries →",
+          onClick: () => {
+            if (typeof window !== "undefined") window.location.href = "/admin/inquiries";
+          },
+        },
+      });
+    };
+    const onInquiryCount = (payload: { count?: number }) => {
+      if (user.role === "admin" && typeof payload?.count === "number") {
+        setAdminNewInquiries(payload.count);
+      }
+    };
+    const onInquiryReply = (payload: { inquiry?: { subject?: string }; reply?: { body?: string } }) => {
+      const title = `Admin replied: ${payload?.inquiry?.subject || "Your Enquiry"}`;
+      const body = payload?.reply?.body ? payload.reply.body.slice(0, 140) : "Open your enquiry thread to read the response.";
+      toast(body, "success", {
+        title,
+        duration: 7000,
+        action: {
+          label: "View Reply →",
+          onClick: () => {
+            if (typeof window !== "undefined") window.location.href = "/contact";
+          },
+        },
+      });
+    };
     socket.on("meeting:reminder", onMeeting);
     socket.on("notification:new", onNotif);
     socket.on("consultancy:message", onConsultMsg);
+    socket.on("inquiry:new", onInquiryNew);
+    socket.on("inquiry:count", onInquiryCount);
+    socket.on("inquiry:reply", onInquiryReply);
     return () => {
       socket.off("meeting:reminder", onMeeting);
       socket.off("notification:new", onNotif);
       socket.off("consultancy:message", onConsultMsg);
+      socket.off("inquiry:new", onInquiryNew);
+      socket.off("inquiry:count", onInquiryCount);
+      socket.off("inquiry:reply", onInquiryReply);
     };
   }, [user, toast, refreshUnreadConsultancy]);
 
@@ -337,6 +388,8 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         unreadConsultancyMessages,
         unreadConsultancyByBooking,
         refreshUnreadConsultancy,
+        adminNewInquiries,
+        setAdminNewInquiries,
       }}
     >
       {children}

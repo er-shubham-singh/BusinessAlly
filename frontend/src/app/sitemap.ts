@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.businessally.in";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://www.pairwork.cv";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -9,7 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/businesses",
     "/consultancy",
     "/founders",
-    "/co-founders",
+    "/business-partners",
     "/courses",
     "/events",
     "/blog",

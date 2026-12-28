@@ -16,6 +16,7 @@ import { asyncHandler, AppError } from "../middleware/errorHandler.js";
 import { normalizeDomain } from "../utils/validateCompanyEmail.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
 import { createNotification, notifyBusinessBiddersOnNewBid } from "../utils/notifications.js";
+import { emitToAdmins, emitToUser } from "../socket/index.js";
 import { invalidateCountsCache } from "../utils/countsCache.js";
 import { computeBusinessChanges } from "../utils/businessDiff.js";
 import { attachLiveBidFallback, buildPortfolioSummary, syncBusinessBidStats } from "../utils/bidStats.js";
@@ -639,12 +640,77 @@ router.delete(
   })
 );
 
-// Inquiries
+// Inquiries (real-time count + threaded replies)
+router.get(
+  "/inquiries/count",
+  asyncHandler(async (req, res) => {
+    const count = await Inquiry.countDocuments({ status: "new" });
+    res.json({ success: true, count });
+  })
+);
+
 router.get(
   "/inquiries",
   asyncHandler(async (req, res) => {
-    const items = await Inquiry.find().sort({ createdAt: -1 }).lean();
-    res.json({ success: true, items });
+    const items = await Inquiry.find().sort({ updatedAt: -1, createdAt: -1 }).lean();
+    const newCount = items.filter((i) => i.status === "new").length;
+    res.json({ success: true, items, newCount });
+  })
+);
+
+router.post(
+  "/inquiries/:id/reply",
+  asyncHandler(async (req, res) => {
+    const body = String(req.body?.message || "").trim();
+    const status = ["in_progress", "resolved"].includes(req.body?.status) ? req.body.status : "in_progress";
+    if (!body) throw new AppError(400, "EMPTY_REPLY", "Reply message cannot be empty.");
+
+    const inq = await Inquiry.findById(req.params.id);
+    if (!inq) throw new AppError(404, "NOT_FOUND", "Enquiry not found.");
+
+    const reply = { senderRole: "admin", senderName: req.user.name || "PairWork Admin", body, createdAt: new Date() };
+    inq.replies.push(reply);
+    inq.status = status;
+    inq.lastReplyAt = new Date();
+    await inq.save();
+
+    const newCount = await Inquiry.countDocuments({ status: "new" });
+    emitToAdmins("inquiry:count", { count: newCount });
+    emitToAdmins("inquiry:updated", { inquiry: inq, newCount });
+
+    const targetUser = inq.userId
+      ? await User.findById(inq.userId).select("_id email name").lean()
+      : await User.findOne({ email: String(inq.email).toLowerCase() }).select("_id email name").lean();
+
+    if (targetUser) {
+      emitToUser(targetUser._id, "inquiry:reply", { inquiry: inq, reply });
+      createNotification({
+        userId: targetUser._id,
+        title: `Reply to your enquiry: ${inq.subject || "Support"}`,
+        body: body.slice(0, 140),
+        type: "inquiry",
+        linkUrl: "/contact",
+        meta: { inquiryId: String(inq._id), tag: `inq-${inq._id}` },
+      }).catch(() => {});
+    }
+
+    sendTransactionalEmail({
+      to: inq.email,
+      subject: `PairWork Reply: ${inq.subject || "Your Enquiry"}`,
+      badge: "Admin Reply",
+      heading: "We've replied to your enquiry",
+      intro: body,
+      details: [
+        { label: "Enquiry Subject", value: inq.subject || "General Enquiry" },
+        { label: "Status", value: status === "resolved" ? "RESOLVED" : "REPLIED" },
+      ],
+      ctaText: "View Enquiry Thread",
+      ctaUrl: "/contact",
+      category: "system",
+      respectUnsubscribe: false,
+    }).catch(() => {});
+
+    res.json({ success: true, inquiry: inq, reply, newCount });
   })
 );
 
@@ -656,7 +722,10 @@ router.put(
       { status: req.body.status, adminNote: req.body.adminNote },
       { new: true }
     );
-    res.json({ success: true, inquiry: inq });
+    const newCount = await Inquiry.countDocuments({ status: "new" });
+    emitToAdmins("inquiry:count", { count: newCount });
+    emitToAdmins("inquiry:updated", { inquiry: inq, newCount });
+    res.json({ success: true, inquiry: inq, newCount });
   })
 );
 

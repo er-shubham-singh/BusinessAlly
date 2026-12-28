@@ -29,9 +29,10 @@ import { apiFetch } from "@/lib/api";
 import { CONSULTANT_EXPERTISE_FIELDS } from "@/lib/constants";
 import { formatINR, getInitials } from "@/lib/format";
 import { FilterDrawer } from "@/components/FilterDrawer";
-import { OutreachButtons, Pagination } from "@/components/SharedBits";
+import { OutreachButtons } from "@/components/SharedBits";
 import { CardSkeletonGrid } from "@/components/ui/Loader";
 import { TiltCard3D } from "@/components/TiltCard3D";
+import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 
 interface ConsultantItem {
   _id: string;
@@ -92,11 +93,13 @@ function ConsultancyContent() {
   const [items, setItems] = useState<ConsultantItem[]>([]);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    if (page === 1) setLoading(true);
+    else setLoadingMore(true);
     try {
-      const p = new URLSearchParams({ page: String(page), limit: "12", sort });
+      const p = new URLSearchParams({ page: String(page), limit: "15", sort });
       if (q.trim()) p.set("q", q.trim());
       if (expertise) p.set("expertise", expertise);
       if (availability) p.set("availability", availability);
@@ -105,16 +108,28 @@ function ConsultancyContent() {
       const data = await apiFetch<{ items: ConsultantItem[]; pagination: { totalPages: number } }>(
         `/consultants?${p.toString()}`
       );
-      setItems(data.items || []);
+      const next = data.items || [];
+      setItems((prev) => {
+        if (page === 1) return next;
+        const seen = new Set(prev.map((x) => x._id));
+        return [...prev, ...next.filter((x) => !seen.has(x._id))];
+      });
       setTotalPages(data.pagination?.totalPages || 1);
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }, [q, expertise, availability, maxFee, minExp, sort, page]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const sentinelRef = useInfiniteScroll({
+    hasMore: page < totalPages,
+    loading: loading || loadingMore,
+    onLoadMore: useCallback(() => setPage((p) => p + 1), []),
+  });
 
   const activeFilters = [
     expertise && { key: "expertise", label: expertise, clear: () => { setExpertise(""); setPage(1); } },
@@ -512,7 +527,9 @@ function ConsultancyContent() {
           </div>
         )}
 
-        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        <div ref={sentinelRef} className="mt-6">
+          {loadingMore && <CardSkeletonGrid count={3} />}
+        </div>
 
         {/* 3-Step How It Works Trust Strip (exact investorBuddy pattern) */}
         <div className="mt-10 grid gap-4 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:grid-cols-3 sm:p-6 dark:border-slate-800 dark:bg-[#0e1f19]">

@@ -7,13 +7,14 @@ import {
   Building2,
   CheckCircle2,
   ChevronRight,
-  CircleDollarSign,
+  Handshake,
   Plus,
   Sparkles,
   Star,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
+import { Icon3D } from "@/components/ui/Icon3D";
 
 const quickActions = [
   { label: "Explore businesses", href: "/businesses" },
@@ -166,9 +167,9 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
 
             <div className="mt-5 space-y-4">
               <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                <Icon3D size="sm" color="pine" motion="building" delay={0}>
                   <Building2 size={18} />
-                </span>
+                </Icon3D>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Verified Businesses</p>
                   <p className="text-sm font-bold text-slate-950 dark:text-white">
@@ -178,21 +179,21 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
               </div>
 
               <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
-                  <CircleDollarSign size={18} />
-                </span>
+                <Icon3D size="sm" color="emerald" motion="handshake" delay={0.4}>
+                  <Handshake size={18} />
+                </Icon3D>
                 <div>
-                  <p className="text-[11px] font-medium text-slate-500">Active Investors</p>
+                  <p className="text-[11px] font-medium text-slate-500">Business Partners</p>
                   <p className="text-sm font-bold text-slate-950 dark:text-white">
-                    {counts.investors || 0}+ Capital Partners
+                    {counts.partners || 0}+ Active Partners
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef1e8] text-[#0a2e24] dark:bg-white/10 dark:text-[#dce4c9]">
+                <Icon3D size="sm" color="sage" motion="briefcase" delay={0.8}>
                   <Briefcase size={18} />
-                </span>
+                </Icon3D>
                 <div>
                   <p className="text-[11px] font-medium text-slate-500">Specialist Advisors</p>
                   <p className="text-sm font-bold text-slate-950 dark:text-white">

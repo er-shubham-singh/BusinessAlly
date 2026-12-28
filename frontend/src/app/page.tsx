@@ -23,6 +23,7 @@ import { useUI } from "@/lib/ui-context";
 import { FloatingHero } from "@/components/FloatingHero";
 import { ProjectCard, type ProjectCardData } from "@/components/ProjectCard";
 import { TiltCard3D } from "@/components/TiltCard3D";
+import { Icon3D } from "@/components/ui/Icon3D";
 
 interface CourseItem {
   _id: string;
@@ -132,8 +133,10 @@ export default function HomePage() {
 
       <section className="section-white border-b border-slate-200 py-6 md:py-8">
         <div className="mx-auto grid max-w-7xl gap-3 px-4 sm:px-5 md:grid-cols-4 md:gap-4 md:px-8">
-          {metrics.map((m) => {
+          {metrics.map((m, idx) => {
             const Icon = m.icon;
+            const palettes = ["pine", "emerald", "sage", "amber"] as const;
+            const motions = ["sparkles", "rocket", "briefcase", "graduation"] as const;
             return (
               <TiltCard3D key={m.label}>
                 <div className="card-3d-shell rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
@@ -142,9 +145,9 @@ export default function HomePage() {
                       <p className="text-2xl font-semibold text-slate-950 md:text-3xl">{m.value}</p>
                       <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{m.label}</p>
                     </div>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#d7dfd0] bg-[#f3f5ef] text-[#0a2e24]">
-                      <Icon size={18} />
-                    </span>
+                    <Icon3D size="md" color={palettes[idx % 4]} motion={motions[idx % 4]} delay={idx * 0.35}>
+                      <Icon size={20} />
+                    </Icon3D>
                   </div>
                 </div>
               </TiltCard3D>
@@ -171,8 +174,10 @@ export default function HomePage() {
           </div>
 
           <div className="mt-9 grid gap-6 md:grid-cols-3">
-            {lifecycleCards.map((stage) => {
+            {lifecycleCards.map((stage, idx) => {
               const Icon = stage.icon;
+              const colors = ["pine", "emerald", "sage"] as const;
+              const motions = ["rocket", "users", "briefcase"] as const;
               return (
                 <TiltCard3D key={stage.title}>
                   <Link
@@ -181,9 +186,9 @@ export default function HomePage() {
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#d7dfd0] bg-[#f3f5ef] text-[#0a2e24]">
+                        <Icon3D size="md" color={colors[idx % 3]} motion={motions[idx % 3]} delay={idx * 0.4}>
                           <Icon size={21} />
-                        </span>
+                        </Icon3D>
                         <span className="rounded-full border border-[#c8d4b4] bg-[#e9eee0] px-3 py-1 text-xs font-semibold text-[#0a2e24]">
                           {stage.short}
                         </span>
@@ -381,13 +386,14 @@ export default function HomePage() {
                 { title: "Real-Time Scheduling", icon: Clock, sub: "Auto-unlocked Meet & Zoom session links" },
                 { title: "Pan-India Reach", icon: Globe2, sub: "Bengaluru, Mumbai, Delhi NCR, Pune & more" },
                 { title: "Partner & Talent Match", icon: Users, sub: "Connect silent partners, operators & leaders" },
-              ].map((card) => {
+              ].map((card, idx) => {
                 const Icon = card.icon;
+                const motions = ["layers", "clock", "globe", "users"] as const;
                 return (
                   <div key={card.title} className="rounded-2xl border border-white/10 bg-white/[.05] p-5 backdrop-blur-md">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-[#dce4c9]">
+                    <Icon3D size="md" color="dark" motion={motions[idx % 4]} delay={idx * 0.3}>
                       <Icon size={20} />
-                    </span>
+                    </Icon3D>
                     <p className="mt-4 font-semibold text-white">{card.title}</p>
                     <p className="mt-1 text-xs text-slate-400">{card.sub}</p>
                   </div>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "@/lib/theme-context";
+import { useUI } from "@/lib/ui-context";
 import { getPanelPathForRole, getRoleLabel } from "@/lib/format";
 import { NotificationBell } from "@/components/NotificationBell";
 
@@ -125,6 +126,7 @@ export function PanelShell({
   const router = useRouter();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { unreadConsultancyMessages } = useUI();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filterText, setFilterText] = useState("");
   const filterRef = useRef<HTMLInputElement>(null);
@@ -291,8 +293,27 @@ export function PanelShell({
                 <span className="hidden sm:inline">cr</span>
               </Link>
             )}
-            <Link href="/chat" title="Messages / Chat" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24]">
+            <Link
+              href={
+                unreadConsultancyMessages > 0
+                  ? user?.role === "consultant"
+                    ? "/consultancy-panel?tab=chat"
+                    : "/client-panel"
+                  : "/chat"
+              }
+              title={
+                unreadConsultancyMessages > 0
+                  ? `${unreadConsultancyMessages} unread session message(s)`
+                  : "Messages / Chat"
+              }
+              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24]"
+            >
               <MessageCircle size={15} />
+              {unreadConsultancyMessages > 0 && (
+                <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0a2e24] px-1 text-[9px] font-bold text-[#dce4c9] ring-2 ring-white">
+                  {unreadConsultancyMessages}
+                </span>
+              )}
             </Link>
             <Link href="/chat?compose=mail" title="Email Outreach" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24]">
               <Mail size={15} />

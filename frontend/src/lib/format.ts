@@ -47,6 +47,8 @@ export function getPanelPathForRole(role?: string): string {
       return "/investor-panel";
     case "consultant":
       return "/consultancy-panel";
+    case "partner":
+      return "/partner-panel";
     case "admin":
       return "/admin";
     case "client":
@@ -63,6 +65,8 @@ export function getRoleLabel(role?: string): string {
       return "Investor";
     case "consultant":
       return "Consultant";
+    case "partner":
+      return "Business Partner";
     case "admin":
       return "Administrator";
     case "client":

@@ -42,6 +42,14 @@ export function initSocket(httpServer) {
       if (conversationId) socket.leave(`conv:${conversationId}`);
     });
 
+    socket.on("join_booking", (bookingId) => {
+      if (bookingId) socket.join(`booking:${bookingId}`);
+    });
+
+    socket.on("leave_booking", (bookingId) => {
+      if (bookingId) socket.leave(`booking:${bookingId}`);
+    });
+
     socket.on("typing", ({ conversationId, userName }) => {
       if (conversationId) {
         socket.to(`conv:${conversationId}`).emit("typing", { conversationId, userName });
@@ -74,4 +82,9 @@ export function emitToUser(userId, event, payload) {
 export function emitToConversation(conversationId, event, payload) {
   if (!ioInstance || !conversationId) return;
   ioInstance.to(`conv:${String(conversationId)}`).emit(event, payload);
+}
+
+export function emitToBooking(bookingId, event, payload) {
+  if (!ioInstance || !bookingId) return;
+  ioInstance.to(`booking:${String(bookingId)}`).emit(event, payload);
 }

@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronDown,
   CircleDollarSign,
+  Handshake,
   LogIn,
   LogOut,
   Menu,
@@ -88,6 +89,7 @@ export function Header() {
     pathname?.startsWith("/business-panel") ||
     pathname?.startsWith("/investor-panel") ||
     pathname?.startsWith("/consultancy-panel") ||
+    pathname?.startsWith("/partner-panel") ||
     pathname?.startsWith("/client-panel") ||
     pathname?.startsWith("/chat")
   ) {
@@ -180,6 +182,7 @@ export function Header() {
                     { href: "/consultancy", label: "Explore Consultants", icon: Briefcase, count: counts.consultants },
                     { href: "/founders", label: "Founders Network", icon: User, count: counts.founders },
                     { href: "/co-founders", label: "Find My Co-Founder", icon: UserPlus, count: counts.cofounders },
+                    { href: "/business-partners", label: "Business Partners", icon: Handshake, count: counts.partners ?? 0 },
                   ].map((item) => {
                     const Icon = item.icon;
                     return (
@@ -301,8 +304,8 @@ export function Header() {
                     <div className="p-2">
                       {[
                         { href: "/business-panel", title: "Business Owner Panel", icon: Rocket },
-                        { href: "/investor-panel", title: "Investor Panel", icon: CircleDollarSign },
                         { href: "/consultancy-panel", title: "Consultants Dashboard", icon: Briefcase },
+                        { href: "/partner-panel", title: "Business Partner Panel", icon: Handshake },
                         { href: "/client-panel", title: "User Panel", icon: User },
                       ].map((row) => {
                         const Icon = row.icon;
@@ -360,7 +363,7 @@ export function Header() {
                 <LogIn size={13} className="mr-1" /> Log in
               </Link>
               <Link
-                href="/register"
+                href="/login"
                 className="vuronix-gradient-btn inline-flex h-9 items-center justify-center rounded-lg px-4 text-xs font-bold text-white transition hover:opacity-95"
               >
                 Sign Up

@@ -41,7 +41,7 @@ export function MeetingJoinControl({
   const [copied, setCopied] = useState(false);
 
   const startMs = new Date(booking.scheduledStart).getTime();
-  const opensAtMs = startMs - 5 * 60 * 1000;
+  const opensAtMs = startMs - 30 * 60 * 1000;
   const remainingMs = Math.max(0, opensAtMs - nowMs);
   const isLocked = remainingMs > 0;
   const isEnded = booking.status === "completed";
@@ -90,7 +90,7 @@ export function MeetingJoinControl({
           <Lock size={12} /> Join Locked · Opens in {formatCountdown(remainingMs)}
         </button>
         <p className="text-[10px] text-slate-500">
-          Auto-generates your shared <strong>{platLabel}</strong> link 5 min before start on both sides.
+          Auto-generates your shared <strong>{platLabel}</strong> link 30 min before start on both sides.
         </p>
       </div>
     );

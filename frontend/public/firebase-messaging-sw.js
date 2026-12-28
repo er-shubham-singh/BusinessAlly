@@ -31,7 +31,8 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
     const title = payload?.data?.title || "PairWork";
     const body = payload?.data?.body || "You have a new update.";
     const link = payload?.data?.link || "/";
-    const tag = payload?.data?.notificationId || `ba-push-${Date.now()}`;
+    const isChat = payload?.data?.type === "chat" || String(payload?.data?.tag || "").startsWith("pw-chat-");
+    const tag = payload?.data?.tag || payload?.data?.notificationId || `pw-push-${Date.now()}`;
 
     self.registration.showNotification(title, {
       body,
@@ -40,7 +41,8 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.messagin
       tag,
       renotify: true,
       requireInteraction: false,
-      vibrate: [180, 90, 180],
+      vibrate: [200, 100, 200],
+      actions: isChat ? [{ action: "open", title: "Reply" }] : undefined,
       data: { link },
     });
   });

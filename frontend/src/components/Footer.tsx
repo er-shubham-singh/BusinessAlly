@@ -74,7 +74,7 @@ export function Footer() {
               <Link href="/login" className="transition hover:text-[#0a2e24]">Sign In</Link>
               <Link href="/register" className="transition hover:text-[#0a2e24]">Create Account</Link>
               <Link href="/business-panel" className="transition hover:text-[#0a2e24]">Business Panel</Link>
-              <Link href="/investor-panel" className="transition hover:text-[#0a2e24]">Investor Panel</Link>
+              <Link href="/partner-panel" className="transition hover:text-[#0a2e24]">Business Partner Panel</Link>
               <Link href="/consultancy-panel" className="transition hover:text-[#0a2e24]">Consultants Dashboard</Link>
               <Link href="/admin" className="transition hover:text-[#0a2e24]">Admin Console</Link>
             </div>

@@ -62,6 +62,7 @@ export function SideDrawer() {
     { label: `Courses (${counts.courses})`, href: "/courses", icon: GraduationCap },
     { label: `Networking Events (${counts.events})`, href: "/events", icon: Calendar },
     { label: `Find My Co-Founder (${counts.cofounders})`, href: "/co-founders", icon: Handshake },
+    { label: `Business Partners (${counts.partners ?? 0})`, href: "/business-partners", icon: Briefcase },
     { label: "Add Project", href: "/submit-startup", icon: PlusCircle },
     { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
   ];
@@ -194,16 +195,16 @@ export function SideDrawer() {
               <Link
                 href="/login"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-full border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-[#0a2e24] hover:bg-[#eef3e8] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="vuronix-gradient-btn rounded-full px-3 py-2 text-center text-xs font-semibold"
               >
                 Log in
               </Link>
               <Link
                 href="/register"
                 onClick={() => setDrawerOpen(false)}
-                className="vuronix-gradient-btn rounded-full px-3 py-2 text-center text-xs font-semibold"
+                className="rounded-full border border-slate-300 bg-white px-3 py-2 text-center text-xs font-semibold text-[#0a2e24] hover:bg-[#eef3e8] dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
               >
-                Start free
+                Register
               </Link>
             </div>
           )}

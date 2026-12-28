@@ -11,7 +11,6 @@ import {
   EyeOff,
   Lock,
   Mail,
-  MessageCircle,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -22,10 +21,10 @@ import { useAuth, type AuthUser } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { validateCompanyEmail } from "@/lib/validateCompanyEmail";
 import { getPanelPathForRole } from "@/lib/format";
-import { BrandLoader } from "@/components/SharedBits";
+import { BrandLoader, WhatsAppIcon } from "@/components/SharedBits";
 import { FirebaseAuthButton } from "@/components/FirebaseAuthButton";
 
-type RoleMode = "business" | "investor" | "consultant" | "client";
+type RoleMode = "business" | "consultant" | "partner" | "client";
 
 function RegisterInner() {
   const sp = useSearchParams();
@@ -36,12 +35,12 @@ function RegisterInner() {
   const modeParam = sp.get("mode");
   const nextPath = sp.get("next") || "";
   const initialMode: RoleMode =
-    modeParam === "investor"
-      ? "investor"
-      : modeParam === "client"
-        ? "client"
-        : modeParam === "consultant"
-          ? "consultant"
+    modeParam === "client"
+      ? "client"
+      : modeParam === "consultant"
+        ? "consultant"
+        : modeParam === "partner"
+          ? "partner"
           : "business";
 
   const [accountType, setAccountType] = useState<RoleMode>(initialMode);
@@ -52,8 +51,8 @@ function RegisterInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const isInvestorMode = accountType === "investor";
   const isConsultancyMode = accountType === "consultant";
+  const isPartnerMode = accountType === "partner";
   const isClientMode = accountType === "client";
   const trimmed = identifier.trim();
   const isEmailLike = trimmed.includes("@");
@@ -86,12 +85,14 @@ function RegisterInner() {
           name: name.trim(),
           email: trimmed,
           phone: whatsappNumber.trim(),
+          whatsappNumber: whatsappNumber.trim(),
           password,
           role: accountType,
         }),
       });
       setSession(res.token, res.user);
-      toast("Your account is ready! (+25 Free Credits)", "success", { title: "Account created" });
+      const bonus = accountType === "consultant" ? 100 : 50;
+      toast(`Your account is ready! (+${bonus} Free Credits)`, "success", { title: "Account created" });
       router.push(nextPath || getPanelPathForRole(res.user.role));
     } catch (err) {
       toast((err as ApiError).message || "Unable to create account", "error", { title: "Registration failed" });
@@ -120,26 +121,26 @@ function RegisterInner() {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Create account</h1>
                 <p className="mt-1 text-sm text-slate-500">
-                  {isInvestorMode
-                    ? "Sign up to discover businesses, place bids & track your portfolio."
-                    : isConsultancyMode
-                      ? "Sign up to list your expertise & hourly fee."
+                  {isConsultancyMode
+                    ? "Sign up to list your expertise & hourly fee."
+                    : isPartnerMode
+                      ? "Sign up to invest ideas & capital or join a growing business."
                       : isClientMode
                         ? "Sign up to book consultations & courses."
                         : "Sign up to add your business and team details."}
                 </p>
               </div>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#dce4c9] bg-[#e9eee0] text-[#0a2e24]">
-                {isInvestorMode ? <CircleDollarSign size={20} /> : isConsultancyMode ? <Sparkles size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
+                {isConsultancyMode ? <Sparkles size={20} /> : isPartnerMode ? <ShieldCheck size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
               </span>
             </div>
 
-            {/* 4-Way Account Selector: Business | Investor | Consult | User */}
+            {/* 4-Way Account Selector: Business | Consult | Partner | User */}
             <div role="tablist" className="mt-5 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {[
                 { id: "business" as RoleMode, label: "Business", icon: Rocket },
-                { id: "investor" as RoleMode, label: "Investor", icon: CircleDollarSign },
                 { id: "consultant" as RoleMode, label: "Consult", icon: Sparkles },
+                { id: "partner" as RoleMode, label: "Partner", icon: ShieldCheck },
                 { id: "client" as RoleMode, label: "User", icon: User },
               ].map((t) => {
                 const Icon = t.icon;
@@ -153,10 +154,10 @@ function RegisterInner() {
                     onClick={() => setAccountType(t.id)}
                     className={`flex h-9 items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition-all ${
                       active
-                        ? t.id === "investor"
-                          ? "bg-[#1d5744] text-white shadow-sm"
-                          : t.id === "consultant"
-                            ? "bg-[#124034] text-white shadow-sm"
+                        ? t.id === "consultant"
+                          ? "bg-[#124034] text-white shadow-sm"
+                          : t.id === "partner"
+                            ? "bg-[#0a2e24] text-[#dce4c9] shadow-sm"
                             : t.id === "client"
                               ? "bg-slate-950 text-white shadow-sm"
                               : "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200/80"
@@ -171,7 +172,7 @@ function RegisterInner() {
             </div>
 
             <FirebaseAuthButton
-              label={`Sign up with Google (${isInvestorMode ? "Investor" : isConsultancyMode ? "Consult" : isClientMode ? "User" : "Business"})`}
+              label={`Sign up with Google (${isConsultancyMode ? "Consult" : isPartnerMode ? "Partner" : isClientMode ? "User" : "Business"})`}
               role={accountType}
               nextPath={nextPath}
               className="mt-4"
@@ -210,11 +211,12 @@ function RegisterInner() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">WhatsApp Number</label>
+                <label className="mb-1.5 block text-xs font-semibold text-slate-700">WhatsApp Number <span className="text-red-500">*</span></label>
                 <div className="relative">
-                  <MessageCircle size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1d5744]" />
-                  <input type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+91 98765 43210" className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm outline-none focus:border-[#1d5744] focus:bg-white" />
+                  <WhatsAppIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#25D366]" />
+                  <input required type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="+91 98765 43210" className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-10 pr-4 text-sm outline-none focus:border-[#1d5744] focus:bg-white" />
                 </div>
+                <p className="mt-1 text-[11px] text-slate-400">Used when verified connections unlock direct WhatsApp chat with you.</p>
               </div>
 
               <div>
@@ -232,7 +234,7 @@ function RegisterInner() {
                 <span>
                   {loading
                     ? "Creating account..."
-                    : `Create ${isInvestorMode ? "Investor" : isClientMode ? "User" : isConsultancyMode ? "Consultancy" : "Business"} Account`}
+                    : `Create ${isClientMode ? "User" : isConsultancyMode ? "Consultancy" : isPartnerMode ? "Business Partner" : "Business"} Account`}
                 </span>
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </button>

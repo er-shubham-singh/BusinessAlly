@@ -516,7 +516,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const [payments, payouts] = await Promise.all([
       Payment.find().populate("userId", "name email role").populate("payeeUserId", "name email role").sort({ createdAt: -1 }).limit(100).lean(),
-      Payout.find().populate("recipientUserId", "name email role").sort({ createdAt: -1 }).lean(),
+      Payout.find().populate("recipientUserId", "name email role payoutDetails").sort({ createdAt: -1 }).lean(),
     ]);
     const grossInr = payments.filter((p) => p.status === "paid").reduce((s, p) => s + p.amountInr, 0);
     const commissionInr = payments.filter((p) => p.status === "paid").reduce((s, p) => s + p.commissionInr, 0);
@@ -552,6 +552,34 @@ router.put(
     if (req.body.referenceNote !== undefined) payout.referenceNote = req.body.referenceNote;
     if (payout.status === "paid") payout.paidAt = new Date();
     await payout.save();
+    const recipient = await User.findById(payout.recipientUserId).select("name email").lean();
+    if (recipient) {
+      createNotification({
+        userId: recipient._id,
+        title: `Payout ${payout.status}: ₹${Number(payout.netAmountInr || 0).toLocaleString("en-IN")}`,
+        body: payout.referenceNote
+          ? `Status updated to ${payout.status.toUpperCase()} (${payout.referenceNote}).`
+          : `Your payout for ${payout.weekLabel} is now ${payout.status.toUpperCase()}.`,
+        type: "payment",
+        linkUrl: "/consultancy-panel",
+      }).catch(() => {});
+      if (recipient.email && payout.status === "paid") {
+        sendTransactionalEmail({
+          to: recipient.email,
+          subject: `Payout Settled: ₹${Number(payout.netAmountInr || 0).toLocaleString("en-IN")} (${payout.weekLabel})`,
+          badge: "Payout Paid",
+          heading: "Your Weekly Payout Has Been Transferred",
+          intro: `Admin marked your payout for ${payout.weekLabel} as PAID.`,
+          details: [
+            { label: "Amount Paid", value: `₹${Number(payout.netAmountInr || 0).toLocaleString("en-IN")}` },
+            { label: "UTR / Reference", value: payout.referenceNote || "Processed" },
+          ],
+          ctaText: "View Payout History",
+          ctaUrl: "/consultancy-panel",
+          category: "payment",
+        }).catch(() => {});
+      }
+    }
     res.json({ success: true, payout });
   })
 );
@@ -657,10 +685,104 @@ router.put(
 router.get(
   "/consultants",
   asyncHandler(async (req, res) => {
-    const items = await Consultant.find().sort({ createdAt: -1 }).limit(100).lean();
-    res.json({ success: true, items });
+    const items = await Consultant.find().sort({ createdAt: -1 }).limit(200).lean();
+    const order = { pending: 0, draft: 1, rejected: 2, active: 3, inactive: 4 };
+    items.sort((a, b) => (order[a.status] ?? 5) - (order[b.status] ?? 5));
+    const counts = {
+      total: items.length,
+      pending: items.filter((c) => c.status === "pending").length,
+      active: items.filter((c) => c.status === "active").length,
+      rejected: items.filter((c) => c.status === "rejected").length,
+      draft: items.filter((c) => c.status === "draft").length,
+    };
+    res.json({ success: true, items, counts });
   })
 );
+
+const handleConsultantStatusUpdate = asyncHandler(async (req, res) => {
+  const { status, rejectionReason = "" } = req.body || {};
+  if (!["active", "rejected", "inactive", "pending"].includes(status)) {
+    throw new AppError(400, "INVALID_STATUS", "Invalid consultant status.");
+  }
+  const consultant = await Consultant.findById(req.params.id);
+  if (!consultant) throw new AppError(404, "NOT_FOUND", "Consultant not found.");
+
+  consultant.status = status;
+  if (status === "active") {
+    consultant.isVerified = true;
+    consultant.approvedAt = new Date();
+    consultant.rejectionReason = "";
+  } else if (status === "rejected") {
+    consultant.isVerified = false;
+    consultant.rejectionReason = String(rejectionReason || "").trim();
+  } else if (status === "inactive") {
+    consultant.isVerified = false;
+  }
+  await consultant.save();
+  invalidateCountsCache();
+
+  // Notify & email consultant on every admin approval decision
+  const targetUser = consultant.userId
+    ? await User.findById(consultant.userId).select("_id name email").lean()
+    : null;
+  const recipientEmail = targetUser?.email || consultant.email || "";
+
+  if (targetUser) {
+    const title =
+      status === "active"
+        ? "Your Consultant Profile Is Approved & Live!"
+        : status === "rejected"
+          ? "Changes Requested on Your Consultant Profile"
+          : `Consultant profile status updated: ${status}`;
+    const body =
+      status === "active"
+        ? "Admin approved your profile. You are now visible on the Consultants directory and can accept bookings."
+        : status === "rejected"
+          ? consultant.rejectionReason || "Please review and update your profile details, then resubmit for approval."
+          : `Your profile status is now ${status}.`;
+    createNotification({
+      userId: targetUser._id,
+      title,
+      body,
+      type: "approval",
+      linkUrl: status === "active" ? `/consultancy/${consultant.slug}` : "/consultancy-panel/profile",
+    }).catch(() => {});
+  }
+
+  if (recipientEmail) {
+    sendTransactionalEmail({
+      to: recipientEmail,
+      subject:
+        status === "active"
+          ? `[APPROVED] ${consultant.name} is now live on PairWork Consultants`
+          : status === "rejected"
+            ? `[ACTION REQUIRED] Consultant Profile Review — ${consultant.name}`
+            : `Consultant Profile Status Updated — ${consultant.name}`,
+      badge: status === "active" ? "Approved & Live" : status === "rejected" ? "Changes Needed" : "Status Update",
+      heading:
+        status === "active"
+          ? "Congratulations! Your Profile Is Live"
+          : status === "rejected"
+            ? "Admin Requested Updates on Your Profile"
+            : `Profile Status: ${status.toUpperCase()}`,
+      intro:
+        status === "active"
+          ? "Our admin team verified your credentials and approved your consultant listing. Users can now discover you and book paid sessions."
+          : status === "rejected"
+            ? `Reason: ${consultant.rejectionReason || "Please update your profile details and resubmit for approval."}`
+            : `Your consultant profile status was changed to ${status}.`,
+      ctaText: status === "active" ? "View Live Listing" : "Edit & Resubmit Profile",
+      ctaUrl: status === "active" ? `/consultancy/${consultant.slug}` : "/consultancy-panel/profile",
+      category: "approval",
+      respectUnsubscribe: false,
+    }).catch(() => {});
+  }
+
+  res.json({ success: true, consultant, message: `Consultant marked as ${status}.` });
+});
+
+router.put("/consultants/:id/status", handleConsultantStatusUpdate);
+router.patch("/consultants/:id/status", handleConsultantStatusUpdate);
 
 // Investors Network (Admin)
 router.get(

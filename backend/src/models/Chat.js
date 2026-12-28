@@ -9,6 +9,8 @@ const conversationSchema = new mongoose.Schema(
     lastMessageText: { type: String, default: "" },
     lastMessageAt: { type: Date, default: Date.now },
     unreadCounts: { type: Map, of: Number, default: {} },
+    emailAlertCounts: { type: Map, of: Number, default: {} },
+    lastEmailAlertAt: { type: Map, of: Date, default: {} },
   },
   { timestamps: true }
 );

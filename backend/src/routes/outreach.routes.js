@@ -7,10 +7,11 @@ import { Investor } from "../models/Investor.js";
 import { Consultant } from "../models/Consultant.js";
 import { Founder } from "../models/Founder.js";
 import { CoFounder } from "../models/CoFounder.js";
+import { PartnerProfile } from "../models/PartnerProfile.js";
 import { User } from "../models/User.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler, AppError } from "../middleware/errorHandler.js";
-import { getCreditCostForTarget } from "../utils/helpers.js";
+import { getCreditCostForTarget, buildWhatsAppUrl } from "../utils/helpers.js";
 import { emitToConversation, emitToUser } from "../socket/index.js";
 import { createNotification } from "../utils/notifications.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
@@ -19,11 +20,12 @@ const router = express.Router();
 
 async function resolveTarget(targetType, targetId) {
   if (targetType === "business") {
-    const doc = await Business.findById(targetId).populate("ownerId", "email name isEmailVerified").lean();
+    const doc = await Business.findById(targetId).populate("ownerId", "email name isEmailVerified whatsappNumber phone").lean();
     if (!doc) return null;
     return {
       doc,
       email: doc.workEmail || doc.ownerId?.email,
+      whatsappNumber: doc.ownerId?.whatsappNumber || doc.ownerId?.phone || "",
       name: doc.name,
       userId: doc.ownerId?._id || null,
       isVerifiedUser: Boolean(doc.ownerId?.isEmailVerified),
@@ -32,10 +34,11 @@ async function resolveTarget(targetType, targetId) {
   if (targetType === "investor") {
     const doc = await Investor.findById(targetId).lean();
     if (!doc) return null;
-    const owner = doc.userId ? await User.findById(doc.userId).select("_id email isEmailVerified").lean() : null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id email isEmailVerified whatsappNumber phone").lean() : null;
     return {
       doc,
       email: doc.email || owner?.email,
+      whatsappNumber: owner?.whatsappNumber || owner?.phone || "",
       name: doc.name,
       userId: owner?._id || null,
       isVerifiedUser: Boolean(owner?.isEmailVerified),
@@ -44,10 +47,11 @@ async function resolveTarget(targetType, targetId) {
   if (targetType === "consultant") {
     const doc = await Consultant.findById(targetId).lean();
     if (!doc) return null;
-    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified").lean() : null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified whatsappNumber phone").lean() : null;
     return {
       doc,
       email: doc.email,
+      whatsappNumber: doc.phone || owner?.whatsappNumber || owner?.phone || "",
       name: doc.name,
       userId: owner?._id || null,
       isVerifiedUser: Boolean(owner?.isEmailVerified),
@@ -56,10 +60,11 @@ async function resolveTarget(targetType, targetId) {
   if (targetType === "founder") {
     const doc = await Founder.findById(targetId).lean();
     if (!doc) return null;
-    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified").lean() : null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified whatsappNumber phone").lean() : null;
     return {
       doc,
       email: doc.email,
+      whatsappNumber: owner?.whatsappNumber || owner?.phone || "",
       name: doc.name,
       userId: owner?._id || null,
       isVerifiedUser: Boolean(owner?.isEmailVerified),
@@ -68,10 +73,24 @@ async function resolveTarget(targetType, targetId) {
   if (targetType === "cofounder") {
     const doc = await CoFounder.findById(targetId).lean();
     if (!doc) return null;
-    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified").lean() : null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id isEmailVerified whatsappNumber phone").lean() : null;
     return {
       doc,
       email: doc.email,
+      whatsappNumber: owner?.whatsappNumber || owner?.phone || "",
+      name: doc.name,
+      userId: owner?._id || null,
+      isVerifiedUser: Boolean(owner?.isEmailVerified),
+    };
+  }
+  if (targetType === "partner") {
+    const doc = await PartnerProfile.findById(targetId).lean();
+    if (!doc) return null;
+    const owner = doc.userId ? await User.findById(doc.userId).select("_id email isEmailVerified whatsappNumber phone").lean() : null;
+    return {
+      doc,
+      email: doc.email || owner?.email,
+      whatsappNumber: doc.whatsappNumber || owner?.whatsappNumber || owner?.phone || "",
       name: doc.name,
       userId: owner?._id || null,
       isVerifiedUser: Boolean(owner?.isEmailVerified),
@@ -99,7 +118,6 @@ router.post(
       userId: req.user._id,
       targetType,
       targetId: String(targetId),
-      channel: "mail",
     }).lean();
 
     let deducted = 0;
@@ -254,6 +272,94 @@ router.post(
       remainingCredits: req.user.credits,
       conversationId,
       message: `Email delivered to ${resolved.name}! Confirmation copy sent to ${req.user.email}.`,
+    });
+  })
+);
+
+// Direct WhatsApp chat unlock (one-time credit deduction shared across details/mail/chat/whatsapp)
+router.post(
+  "/whatsapp",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { targetType, targetId, message = "" } = req.body || {};
+    const validTypes = ["business", "investor", "consultant", "founder", "cofounder", "partner"];
+    if (!validTypes.includes(targetType) || !targetId) {
+      throw new AppError(400, "INVALID_TARGET", "Valid targetType and targetId are required.");
+    }
+
+    const resolved = await resolveTarget(targetType, targetId);
+    if (!resolved) throw new AppError(404, "NOT_FOUND", "Profile not found.");
+
+    if (!resolved.whatsappNumber) {
+      throw new AppError(404, "NO_WHATSAPP", "WhatsApp number is not available for this profile yet.");
+    }
+
+    const isAdminOrOwner =
+      req.user.role === "admin" || (resolved.userId && String(resolved.userId) === String(req.user._id));
+
+    const existingUnlock = await ContactUnlock.findOne({
+      userId: req.user._id,
+      targetType,
+      targetId: String(targetId),
+    }).lean();
+
+    let deducted = 0;
+    let tier = "Unlocked (Free)";
+    if (!isAdminOrOwner && !existingUnlock) {
+      const pricing = getCreditCostForTarget(targetType, resolved.doc);
+      tier = pricing.tier;
+      if (req.user.credits < pricing.credits) {
+        throw new AppError(
+          402,
+          "LOW_CREDITS",
+          `You need ${pricing.credits} credits (${pricing.tier}) to open WhatsApp with ${resolved.name}. Current balance: ${req.user.credits}.`,
+          { requiredCredits: pricing.credits, currentCredits: req.user.credits, tier: pricing.tier }
+        );
+      }
+      req.user.credits -= pricing.credits;
+      await req.user.save();
+      deducted = pricing.credits;
+
+      await ContactUnlock.create({
+        userId: req.user._id,
+        targetType,
+        targetId: String(targetId),
+        channel: "whatsapp",
+        creditsPaid: deducted,
+        tier,
+      });
+      await CreditTransaction.create({
+        userId: req.user._id,
+        type: "spend",
+        amount: -deducted,
+        balanceAfter: req.user.credits,
+        reason: `Unlocked WhatsApp chat with ${resolved.name} (${tier})`,
+        targetType,
+        targetId: String(targetId),
+        channel: "whatsapp",
+      });
+    }
+
+    const prefill =
+      String(message || "").trim() ||
+      `Hi ${resolved.name}, I found your profile on PairWork and would love to connect!`;
+    const waUrl = buildWhatsAppUrl(resolved.whatsappNumber, prefill);
+    if (!waUrl) {
+      throw new AppError(400, "INVALID_WHATSAPP", "The saved WhatsApp number is invalid.");
+    }
+
+    res.json({
+      success: true,
+      whatsappNumber: resolved.whatsappNumber,
+      waUrl,
+      creditsUsed: deducted,
+      alreadyUnlocked: Boolean(isAdminOrOwner || existingUnlock),
+      tier,
+      remainingCredits: req.user.credits,
+      message:
+        deducted > 0
+          ? `WhatsApp unlocked for ${resolved.name}! (${deducted} cr deducted — free forever after this.)`
+          : `Opening WhatsApp chat with ${resolved.name} (0 cr — already unlocked).`,
     });
   })
 );

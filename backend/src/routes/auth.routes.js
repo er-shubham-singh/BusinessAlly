@@ -3,12 +3,15 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { User } from "../models/User.js";
 import { Consultant } from "../models/Consultant.js";
+import { PartnerProfile } from "../models/PartnerProfile.js";
 import { Founder } from "../models/Founder.js";
+import { CreditTransaction } from "../models/CreditTransaction.js";
 import { PUBLIC_REGISTER_ROLES } from "../config/constants.js";
 import { validateCompanyEmail } from "../utils/validateCompanyEmail.js";
 import { signToken, setAuthCookie, clearAuthCookie, requireAuth } from "../middleware/auth.js";
 import { asyncHandler, AppError } from "../middleware/errorHandler.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
+import { createNotification } from "../utils/notifications.js";
 import { slugify } from "../utils/helpers.js";
 import { invalidateCountsCache } from "../utils/countsCache.js";
 import { verifyFirebaseIdToken } from "../utils/verifyFirebaseToken.js";
@@ -18,7 +21,7 @@ const router = express.Router();
 router.post(
   "/register",
   asyncHandler(async (req, res) => {
-    const { name, email, password, role, phone, companyName, title, city, website } = req.body || {};
+    const { name, email, password, role, phone, whatsappNumber, whatsapp, partnerType, companyName, title, city, website } = req.body || {};
 
     if (!name || !email || !password) {
       throw new AppError(400, "MISSING_FIELDS", "Name, email, and password are required.");
@@ -27,7 +30,7 @@ router.post(
       throw new AppError(400, "WEAK_PASSWORD", "Password must be at least 8 characters long.");
     }
     if (!PUBLIC_REGISTER_ROLES.includes(role)) {
-      throw new AppError(400, "INVALID_ROLE", "Please choose a valid account type (business, investor, consultant, or client).");
+      throw new AppError(400, "INVALID_ROLE", "Please choose a valid account type (business, investor, consultant, partner, or client).");
     }
 
     // Strict work-email enforcement ONLY for new Business/Startup accounts
@@ -47,23 +50,34 @@ router.post(
     const passwordHash = await bcrypt.hash(password, 10);
     const verificationToken = crypto.randomBytes(24).toString("hex");
 
+    const waNum = String(whatsappNumber || whatsapp || phone || "").trim();
+    const welcomeCredits = role === "consultant" ? 100 : 50;
     const user = await User.create({
       name: String(name).trim(),
       email: normalizedEmail,
       passwordHash,
       role,
-      phone: phone || "",
+      phone: phone || waNum,
+      whatsappNumber: waNum,
       companyName: companyName || "",
       title: title || "",
       city: city || "",
       website: website || "",
       verificationToken,
       isEmailVerified: false,
-      credits: 25,
+      credits: welcomeCredits,
       projectSlots: 0,
     });
     user.profileCompletion = user.computeProfileCompletion();
     await user.save();
+
+    await CreditTransaction.create({
+      userId: user._id,
+      type: "bonus",
+      amount: welcomeCredits,
+      balanceAfter: welcomeCredits,
+      reason: `Welcome bonus: ${welcomeCredits} free credits on account creation`,
+    }).catch(() => {});
 
     // Auto-create linked consultant directory profile stub when consultant registers
     if (role === "consultant") {
@@ -97,23 +111,45 @@ router.post(
       });
     }
 
+    if (role === "partner") {
+      await PartnerProfile.create({
+        userId: user._id,
+        name: user.name,
+        email: user.email,
+        whatsappNumber: user.whatsappNumber,
+        headline: title || "Business Partner",
+        partnerType: ["idea_and_capital", "operator_to_join", "both"].includes(partnerType) ? partnerType : "both",
+        city: user.city || "Bengaluru",
+        status: "active",
+      });
+    }
+
     invalidateCountsCache();
 
     const token = signToken(user);
     setAuthCookie(res, token);
 
+    createNotification({
+      userId: user._id,
+      title: `Welcome to PairWork! +${welcomeCredits} Free Credits`,
+      body: `Hi ${user.name}, your account is ready and ${welcomeCredits} free credits have been added to your wallet.`,
+      type: "system",
+      linkUrl: role === "consultant" ? "/consultancy-panel/profile" : role === "investor" ? "/investor-panel" : role === "business" ? "/business-panel" : role === "partner" ? "/partner-panel" : "/client-panel",
+      meta: { tag: `welcome-${user._id}` },
+    }).catch(() => {});
+
     sendTransactionalEmail({
       to: user.email,
-      subject: "Welcome to PairWork — Verify your email",
-      badge: "Welcome",
-      heading: `Welcome to PairWork, ${user.name}`,
-      intro: "Your account is ready. Please verify your email address to unlock real-time chat and full workspace features.",
+      subject: `Welcome to PairWork — ${welcomeCredits} Free Credits Added!`,
+      badge: "Welcome Gift",
+      heading: `Welcome to PairWork, ${user.name}!`,
+      intro: `Your account is ready and we've immediately added ${welcomeCredits} free welcome credits to your wallet. Please verify your email address to unlock real-time chat and full workspace features.`,
       details: [
         { label: "Account Type", value: role.toUpperCase() },
-        { label: "Starter Credits", value: "25 credits" },
+        { label: "Welcome Bonus", value: `${welcomeCredits} Free Credits` },
         { label: "Email", value: user.email },
       ],
-      ctaText: "Verify Email Address",
+      ctaText: "Verify Email & Get Started",
       ctaUrl: `/auth/verify-email?token=${verificationToken}`,
       category: "account",
       respectUnsubscribe: false,
@@ -209,11 +245,46 @@ const handleFirebaseAuth = asyncHandler(async (req, res) => {
       role,
       avatarUrl,
       isEmailVerified: emailVerified,
-      credits: 25,
+      credits: role === "consultant" ? 100 : 50,
       projectSlots: 0,
     });
     user.profileCompletion = user.computeProfileCompletion();
     await user.save();
+
+    const welcomeCredits = role === "consultant" ? 100 : 50;
+    await CreditTransaction.create({
+      userId: user._id,
+      type: "bonus",
+      amount: welcomeCredits,
+      balanceAfter: welcomeCredits,
+      reason: `Welcome bonus: ${welcomeCredits} free credits on account creation`,
+    }).catch(() => {});
+
+    createNotification({
+      userId: user._id,
+      title: `Welcome to PairWork! +${welcomeCredits} Free Credits`,
+      body: `Hi ${user.name}, your account is ready and ${welcomeCredits} free credits have been added to your wallet.`,
+      type: "system",
+      linkUrl: role === "consultant" ? "/consultancy-panel/profile" : role === "investor" ? "/investor-panel" : role === "business" ? "/business-panel" : role === "partner" ? "/partner-panel" : "/client-panel",
+      meta: { tag: `welcome-${user._id}` },
+    }).catch(() => {});
+
+    sendTransactionalEmail({
+      to: user.email,
+      subject: `Welcome to PairWork — ${welcomeCredits} Free Credits Added!`,
+      badge: "Welcome Gift",
+      heading: `Welcome to PairWork, ${user.name}!`,
+      intro: `Your account has been created via Google Sign-In and ${welcomeCredits} free welcome credits have been immediately added to your wallet.`,
+      details: [
+        { label: "Account Type", value: role.toUpperCase() },
+        { label: "Welcome Bonus", value: `${welcomeCredits} Free Credits` },
+        { label: "Email", value: user.email },
+      ],
+      ctaText: "Open My Workspace",
+      ctaUrl: role === "consultant" ? "/consultancy-panel/profile" : role === "investor" ? "/investor-panel" : role === "business" ? "/business-panel" : role === "partner" ? "/partner-panel" : "/client-panel",
+      category: "account",
+      respectUnsubscribe: false,
+    }).catch(() => {});
 
     if (role === "consultant") {
       const slug = `${slugify(displayName)}-${String(user._id).slice(-4)}`;
@@ -239,6 +310,16 @@ const handleFirebaseAuth = asyncHandler(async (req, res) => {
         originType: "internal",
         email: user.email,
         city: "Bengaluru",
+      });
+    } else if (role === "partner") {
+      await PartnerProfile.create({
+        userId: user._id,
+        name: user.name,
+        email: user.email,
+        headline: "Business Partner",
+        partnerType: "both",
+        city: "Bengaluru",
+        status: "active",
       });
     }
     invalidateCountsCache();

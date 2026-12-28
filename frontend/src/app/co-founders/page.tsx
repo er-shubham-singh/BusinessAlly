@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Search, Plus, MapPin, X, BadgeCheck } from "lucide-react";
+import { Search, Plus, MapPin, X, BadgeCheck, Lock, Unlock } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { COFOUNDER_CATEGORIES, COFOUNDER_ROLES, INDUSTRIES } from "@/lib/constants";
 import { getInitials } from "@/lib/format";
@@ -27,6 +27,7 @@ interface CoFounderItem {
   isRegisteredProfile: boolean;
   badge: string;
   hasEmail: boolean;
+  hasWhatsapp?: boolean;
   canChat: boolean;
   chatUserId?: string | null;
   creditCost: number;
@@ -37,7 +38,8 @@ function CoFoundersContent() {
   const sp = useSearchParams();
   const router = useRouter();
   const { user } = useAuth();
-  const { toast, refreshCounts } = useUI();
+  const { toast, refreshCounts, isProfileUnlocked, openUnlockModal } = useUI();
+  const [viewedCF, setViewedCF] = useState<CoFounderItem | null>(null);
 
   const [q, setQ] = useState(sp.get("q") || "");
   const [category, setCategory] = useState("");
@@ -172,55 +174,133 @@ function CoFoundersContent() {
         <BrandLoader />
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((cf) => (
-            <div key={cf._id} className={`ba-card flex flex-col p-4 ${cf.isRegisteredProfile ? "border-[#1d5744]/40 bg-[#fafbf8] dark:bg-slate-900" : ""}`}>
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
-                  {getInitials(cf.name)}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <h2 className="truncate text-sm font-bold text-[#0a2e24] dark:text-slate-50">{cf.name}</h2>
-                    {cf.isRegisteredProfile && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#1d5744] dark:text-emerald-400" />}
+          {items.map((cf) => {
+            const unlocked = isProfileUnlocked("cofounder", cf._id);
+            const cost = cf.creditCost || 2;
+            return (
+              <div key={cf._id} className={`ba-card flex flex-col p-4 ${cf.isRegisteredProfile ? "border-[#1d5744]/40 bg-[#fafbf8] dark:bg-slate-900" : ""}`}>
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
+                    {getInitials(cf.name)}
                   </div>
-                  <p className="truncate text-xs font-medium text-[#1d5744] dark:text-emerald-400">{cf.roleTitle}</p>
-                  <p className="text-[11px] text-slate-500">{cf.experienceYears} yrs exp · {cf.availability}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <h2 className="truncate text-sm font-bold text-[#0a2e24] dark:text-slate-50">{cf.name}</h2>
+                      {cf.isRegisteredProfile && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#1d5744] dark:text-emerald-400" />}
+                    </div>
+                    <p className="truncate text-xs font-medium text-[#1d5744] dark:text-emerald-400">{cf.roleTitle}</p>
+                    <p className="text-[11px] text-slate-500">{cf.experienceYears} yrs exp · {cf.availability}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                  <span className="rounded bg-[#eef3e8] px-2 py-0.5 text-[#0a2e24] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {cf.category}
+                  </span>
+                  <span className="rounded border border-slate-200 px-2 py-0.5 text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                    Equity: {cf.equityExpectation}
+                  </span>
+                </div>
+                <p className={`mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400 ${!unlocked ? "select-none blur-[3px]" : ""}`}>
+                  {cf.bio}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {cf.skills?.slice(0, 4).map((s) => (
+                    <span key={s} className="rounded bg-[#faf8f4] px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {s}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-auto mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <MapPin className="h-3 w-3" /> {cf.city}
+                  </span>
+                  {unlocked ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewedCF(cf)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-[#0a2e24] hover:bg-[#eef1e8]"
+                      >
+                        <Unlock className="h-3 w-3 text-[#1d5744]" /> View
+                      </button>
+                      <OutreachButtons
+                        targetType="cofounder"
+                        targetId={cf._id}
+                        name={cf.name}
+                        hasEmail={cf.hasEmail}
+                        hasWhatsapp={cf.hasWhatsapp}
+                        canChat={cf.canChat}
+                        chatUserId={cf.chatUserId}
+                        creditCost={cost}
+                        creditTier={cf.creditTier}
+                        compact
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUnlockModal({
+                          targetType: "cofounder",
+                          targetId: cf._id,
+                          name: cf.name,
+                          subtitle: `${cf.roleTitle} · ${cf.experienceYears} yrs exp`,
+                          creditCost: cost,
+                          creditTier: cf.creditTier,
+                          onUnlocked: () => setViewedCF(cf),
+                        })
+                      }
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#c8d4b4] bg-[#eef1e8] px-3 text-[11px] font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
+                    >
+                      <Lock className="h-3 w-3 text-amber-600" /> Unlock ({cost} cr)
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                <span className="rounded bg-[#eef3e8] px-2 py-0.5 text-[#0a2e24] dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {cf.category}
-                </span>
-                <span className="rounded border border-slate-200 px-2 py-0.5 text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                  Equity: {cf.equityExpectation}
-                </span>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Unlocked Co-Founder Full Details Modal */}
+      {viewedCF && (
+        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+          <div className="ba-card w-full max-w-md space-y-4 p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-[#0a2e24] dark:text-white">{viewedCF.name}</h3>
+                <p className="text-xs font-semibold text-[#1d5744]">{viewedCF.roleTitle} · {viewedCF.experienceYears} yrs exp</p>
               </div>
-              <p className="mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">{cf.bio}</p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {cf.skills?.slice(0, 4).map((s) => (
-                  <span key={s} className="rounded bg-[#faf8f4] px-2 py-0.5 text-[10px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                    {s}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 mt-4 dark:border-slate-800">
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                  <MapPin className="h-3 w-3" /> {cf.city}
-                </span>
-                <OutreachButtons
-                  targetType="cofounder"
-                  targetId={cf._id}
-                  name={cf.name}
-                  hasEmail={cf.hasEmail}
-                  canChat={cf.canChat}
-                  chatUserId={cf.chatUserId}
-                  creditCost={cf.creditCost}
-                  creditTier={cf.creditTier}
-                  compact
-                />
-              </div>
+              <button type="button" onClick={() => setViewedCF(null)} className="rounded p-1 hover:bg-slate-100">
+                <X size={16} />
+              </button>
             </div>
-          ))}
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span className="rounded bg-[#eef3e8] px-2.5 py-0.5 text-[#0a2e24]">{viewedCF.category}</span>
+              <span className="rounded border border-slate-200 px-2.5 py-0.5">Equity: {viewedCF.equityExpectation}</span>
+              <span className="rounded border border-slate-200 px-2.5 py-0.5">{viewedCF.availability}</span>
+              <span className="rounded border border-slate-200 px-2.5 py-0.5">{viewedCF.city}</span>
+            </div>
+            <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">{viewedCF.bio || "Verified talent profile."}</p>
+            {viewedCF.lookingFor && (
+              <p className="rounded-lg bg-[#faf8f4] p-2.5 text-xs text-slate-700">
+                <strong>Looking for:</strong> {viewedCF.lookingFor}
+              </p>
+            )}
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <OutreachButtons
+                targetType="cofounder"
+                targetId={viewedCF._id}
+                name={viewedCF.name}
+                hasEmail={viewedCF.hasEmail}
+                hasWhatsapp={viewedCF.hasWhatsapp}
+                canChat={viewedCF.canChat}
+                chatUserId={viewedCF.chatUserId}
+                creditCost={viewedCF.creditCost}
+                creditTier={viewedCF.creditTier}
+              />
+            </div>
+          </div>
         </div>
       )}
 

@@ -26,7 +26,19 @@ interface PayoutRow {
   commissionInr: number;
   netAmountInr: number;
   status: string;
-  recipientUserId?: { name: string; email: string; role: string };
+  referenceNote?: string;
+  recipientUserId?: {
+    name: string;
+    email: string;
+    role: string;
+    payoutDetails?: {
+      upiId?: string;
+      accountHolder?: string;
+      accountNumber?: string;
+      ifscCode?: string;
+      bankName?: string;
+    };
+  };
 }
 
 function PayoutsInner() {
@@ -34,6 +46,7 @@ function PayoutsInner() {
   const [summary, setSummary] = useState({ grossInr: 0, commissionInr: 0, payableInr: 0 });
   const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
+  const [utrMap, setUtrMap] = useState<Record<string, string>>({});
 
   const load = () => {
     apiFetch<{ summary: typeof summary; payments: PaymentRow[]; payouts: PayoutRow[] }>("/admin/payouts")
@@ -49,9 +62,12 @@ function PayoutsInner() {
     load();
   }, []);
 
-  const markPaid = async (id: string) => {
-    await apiFetch(`/admin/payouts/${id}`, { method: "PUT", body: JSON.stringify({ status: "paid" }) });
-    toast("Payout marked as settled.", "success");
+  const updateStatus = async (id: string, status: "paid" | "held") => {
+    await apiFetch(`/admin/payouts/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ status, referenceNote: utrMap[id] || undefined }),
+    });
+    toast(status === "paid" ? "Payout marked paid & recipient notified." : "Payout put on hold.", "success");
     load();
   };
 
@@ -74,63 +90,105 @@ function PayoutsInner() {
       </div>
 
       <div className="ba-card overflow-x-auto">
-        <div className="border-b border-slate-200 px-5 py-3 text-xs font-bold dark:border-slate-800">Weekly Settlements Queue</div>
+        <div className="border-b border-slate-200 px-5 py-3 text-xs font-bold dark:border-slate-800">
+          Weekly Withdrawal Requests &amp; Settlements Queue
+        </div>
         <table className="w-full text-left text-xs">
           <thead className="bg-[#faf8f4] text-[11px] text-slate-500 dark:bg-slate-900">
             <tr>
               <th className="px-4 py-2.5">Week</th>
-              <th className="px-4 py-2.5">Recipient</th>
+              <th className="px-4 py-2.5">Recipient &amp; Bank/UPI</th>
               <th className="px-4 py-2.5">Gross</th>
               <th className="px-4 py-2.5">Commission</th>
               <th className="px-4 py-2.5">Net Payout</th>
               <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5">Action</th>
+              <th className="px-4 py-2.5">Action / UTR</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {payouts.map((p) => (
-              <tr key={p._id}>
-                <td className="px-4 py-3 font-semibold">{p.weekLabel}</td>
-                <td className="px-4 py-3">{p.recipientUserId?.name} ({p.recipientUserId?.role})</td>
-                <td className="px-4 py-3">{formatINR(p.grossAmountInr)}</td>
-                <td className="px-4 py-3 text-[#1d5744]">{formatINR(p.commissionInr)}</td>
-                <td className="px-4 py-3 font-bold">{formatINR(p.netAmountInr)}</td>
-                <td className="px-4 py-3 uppercase text-[10px] font-bold">{p.status}</td>
-                <td className="px-4 py-3">
-                  {p.status !== "paid" && (
-                    <button type="button" onClick={() => markPaid(p._id)} className="ba-btn-primary rounded px-2.5 py-1 text-[10px] font-semibold">
-                      Mark Paid
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {payouts.map((p) => {
+              const pd = p.recipientUserId?.payoutDetails;
+              return (
+                <tr key={p._id}>
+                  <td className="px-4 py-3 font-semibold">{p.weekLabel}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">{p.recipientUserId?.name} ({p.recipientUserId?.role})</p>
+                    {pd?.upiId ? (
+                      <p className="text-[11px] text-[#1d5744]">UPI: {pd.upiId}</p>
+                    ) : pd?.accountNumber ? (
+                      <p className="text-[11px] text-slate-500">
+                        {pd.bankName} · {pd.accountNumber} ({pd.ifscCode})
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-amber-700">No bank/UPI saved</p>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">{formatINR(p.grossAmountInr)}</td>
+                  <td className="px-4 py-3 text-[#1d5744]">{formatINR(p.commissionInr)}</td>
+                  <td className="px-4 py-3 font-bold">{formatINR(p.netAmountInr)}</td>
+                  <td className="px-4 py-3 text-[10px] font-bold uppercase">{p.status}</td>
+                  <td className="px-4 py-3">
+                    {p.status !== "paid" ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          value={utrMap[p._id] || ""}
+                          onChange={(e) => setUtrMap({ ...utrMap, [p._id]: e.target.value })}
+                          placeholder="UTR / Ref"
+                          className="h-7 w-28 rounded border border-slate-200 px-2 text-[10px] dark:bg-slate-900"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateStatus(p._id, "paid")}
+                          className="ba-btn-primary rounded px-2.5 py-1 text-[10px] font-semibold"
+                        >
+                          Mark Paid
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateStatus(p._id, "held")}
+                          className="rounded border border-slate-300 px-2 py-1 text-[10px] font-semibold text-slate-600"
+                        >
+                          Hold
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">{p.referenceNote || "Settled"}</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {payouts.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-slate-400">No withdrawal requests yet.</td></tr>
+            )}
           </tbody>
         </table>
       </div>
 
       <div className="ba-card overflow-x-auto">
-        <div className="border-b border-slate-200 px-5 py-3 text-xs font-bold dark:border-slate-800">Escrow Payment Ledger</div>
+        <div className="border-b border-slate-200 px-5 py-3 text-xs font-bold dark:border-slate-800">
+          Escrow Payment Transactions
+        </div>
         <table className="w-full text-left text-xs">
           <thead className="bg-[#faf8f4] text-[11px] text-slate-500 dark:bg-slate-900">
             <tr>
               <th className="px-4 py-2.5">Date</th>
               <th className="px-4 py-2.5">Payer</th>
-              <th className="px-4 py-2.5">Source</th>
+              <th className="px-4 py-2.5">Purpose</th>
               <th className="px-4 py-2.5">Amount</th>
               <th className="px-4 py-2.5">Commission</th>
-              <th className="px-4 py-2.5">Status</th>
+              <th className="px-4 py-2.5">Net Payable</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {payments.map((p) => (
-              <tr key={p._id}>
-                <td className="px-4 py-2.5 text-slate-500">{formatDateIN(p.createdAt)}</td>
-                <td className="px-4 py-2.5">{p.userId?.name}</td>
-                <td className="px-4 py-2.5">{p.description || p.purpose}</td>
-                <td className="px-4 py-2.5 font-bold">{formatINR(p.amountInr)}</td>
-                <td className="px-4 py-2.5 text-[#1d5744]">{formatINR(p.commissionInr)}</td>
-                <td className="px-4 py-2.5 uppercase text-[10px] font-bold">{p.status}</td>
+            {payments.map((pay) => (
+              <tr key={pay._id}>
+                <td className="px-4 py-2.5 text-slate-500">{formatDateIN(pay.createdAt)}</td>
+                <td className="px-4 py-2.5">{pay.userId?.name}</td>
+                <td className="px-4 py-2.5">{pay.description}</td>
+                <td className="px-4 py-2.5 font-semibold">{formatINR(pay.amountInr)}</td>
+                <td className="px-4 py-2.5 text-[#1d5744]">{formatINR(pay.commissionInr)}</td>
+                <td className="px-4 py-2.5 font-bold">{formatINR(pay.netPayableInr)}</td>
               </tr>
             ))}
           </tbody>

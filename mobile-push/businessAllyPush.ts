@@ -65,7 +65,8 @@ async function displayMobileTrayNotification(message: FirebaseMessagingTypes.Rem
   const title = message.notification?.title || String(message.data?.title || "PairWork");
   const body = message.notification?.body || String(message.data?.body || "You have a new update.");
   const link = String(message.data?.link || "/");
-  const id = String(message.data?.notificationId || message.messageId || `ba-${Date.now()}`);
+  const id = String(message.data?.tag || message.data?.notificationId || message.messageId || `pw-${Date.now()}`);
+  const isChat = message.data?.type === "chat" || id.startsWith("pw-chat-");
 
   await notifee.displayNotification({
     id,
@@ -78,10 +79,14 @@ async function displayMobileTrayNotification(message: FirebaseMessagingTypes.Rem
       visibility: AndroidVisibility.PUBLIC,
       smallIcon: "ic_launcher",
       color: "#0a2e24",
+      showTimestamp: true,
+      vibrationPattern: [300, 200, 100, 200],
       pressAction: { id: "default" },
+      actions: isChat ? [{ title: "Reply", pressAction: { id: "default" } }] : undefined,
     },
     ios: {
       sound: "default",
+      threadId: id,
       foregroundPresentationOptions: {
         badge: true,
         sound: true,

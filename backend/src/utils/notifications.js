@@ -16,7 +16,11 @@ export async function createNotification({ userId, title, body, type = "system",
     body,
     link: linkUrl || "/",
     tag: meta?.tag || `${type}-${note._id}`,
-    data: { notificationId: String(note._id), type },
+    data: {
+      notificationId: String(note._id),
+      type,
+      tag: meta?.tag || `${type}-${note._id}`,
+    },
   }).catch(() => {});
   return note;
 }

@@ -1,6 +1,12 @@
-export const USER_ROLES = ["business", "investor", "consultant", "client", "admin"];
+export const USER_ROLES = ["business", "investor", "consultant", "partner", "client", "admin"];
 
-export const PUBLIC_REGISTER_ROLES = ["business", "investor", "consultant", "client"];
+export const PUBLIC_REGISTER_ROLES = ["business", "investor", "consultant", "partner", "client"];
+
+export const PARTNER_TYPES = [
+  { id: "idea_and_capital", label: "Idea & Capital (Silent Partner)" },
+  { id: "operator_to_join", label: "Join & Operate a Business" },
+  { id: "both", label: "Both — Invest & Collaborate" },
+];
 
 export const BUSINESS_LISTING_FEE_INR = 3000;
 
@@ -117,48 +123,67 @@ export const INDUSTRIES = [
   "Travel & Hospitality",
 ];
 
+export const LOW_CREDIT_THRESHOLD = 20;
+
+export const CONSULTANT_FREE_JOIN_PLAN = {
+  id: "con-free",
+  name: "Free Join Starter",
+  amountInr: 0,
+  credits: 100,
+  badge: "Free on Signup",
+  features: [
+    "100 Free Credits on Account Creation",
+    "Submit Consultant Profile for Approval",
+    "Accept Paid 1:1 Bookings (Weekly Payouts)",
+    "One-Time Credit Unlock for Details & Chat",
+  ],
+};
+
 export const CREDIT_PACKS_BY_ROLE = {
   business: [
     {
-      id: "biz-starter",
-      name: "Starter Launch Pack",
+      id: "biz-basic",
+      name: "Basic Plan",
       amountInr: 3000,
       projectSlots: 1,
       credits: 500,
       badge: "",
       features: [
-        "1 Verified Business / Project Slot",
+        "1 Verified Business Listing Slot",
         "500 Outreach Credits",
-        "Direct Consultant & Founder Outreach",
-        "Standard Email + In-App Support",
+        "List Products & Services Catalog",
+        "Verified Badge & Standard Placement",
+        "One-Time Chat & Email Unlocks",
       ],
     },
     {
       id: "biz-growth",
-      name: "Growth Accelerator Pack",
+      name: "Growth Plan",
       amountInr: 7000,
-      projectSlots: 1,
+      projectSlots: 3,
       credits: 1500,
       badge: "Most Popular",
       features: [
-        "1 Verified Business / Project Slot",
+        "3 Verified Business Listing Slots",
         "1,500 Outreach Credits",
-        "Priority Directory Visibility",
+        "Unlimited Products & Services + Pitch Deck",
+        "Priority Directory Visibility & Higher Reach",
         "Unlimited Follow-Ups After Unlock",
       ],
     },
     {
-      id: "biz-scale",
-      name: "Enterprise Scale Pack",
+      id: "biz-enterprise",
+      name: "Enterprise Plan",
       amountInr: 10000,
-      projectSlots: 1,
+      projectSlots: 10,
       credits: 3000,
       badge: "Best Value",
       features: [
-        "1 Verified Business / Project Slot",
+        "10 Verified Business Listing Slots",
         "3,000 Outreach Credits",
-        "Featured Directory Placement Boost",
-        "Dedicated Onboarding Assistance",
+        "Featured Homepage Placement & Highlighted Card",
+        "Priority Admin Review & Verification",
+        "Dedicated Onboarding & Growth Support",
       ],
     },
   ],
@@ -166,12 +191,12 @@ export const CREDIT_PACKS_BY_ROLE = {
     {
       id: "inv-starter",
       name: "Deal Explorer Pack",
-      amountInr: 2000,
+      amountInr: 3000,
       projectSlots: 0,
-      credits: 400,
+      credits: 500,
       badge: "",
       features: [
-        "400 Outreach Credits",
+        "500 Outreach Credits",
         "Direct Business & Founder Outreach",
         "Unlimited Bidding on Verified Listings",
         "Zero Follow-Up Cost After Unlock",
@@ -180,14 +205,14 @@ export const CREDIT_PACKS_BY_ROLE = {
     {
       id: "inv-active",
       name: "Active Angel Pack",
-      amountInr: 5000,
+      amountInr: 7000,
       projectSlots: 0,
-      credits: 1200,
+      credits: 1500,
       badge: "Most Popular",
       features: [
-        "1,200 Outreach Credits",
+        "1,500 Outreach Credits",
         "Priority Deal Room Inquiries",
-        "Verified Investor Directory Badge",
+        "Verified Investor Profile Badge",
         "Live Competing Bid Alerts",
       ],
     },
@@ -210,63 +235,107 @@ export const CREDIT_PACKS_BY_ROLE = {
     {
       id: "con-basic",
       name: "Practice Starter",
-      amountInr: 1500,
+      amountInr: 3000,
       projectSlots: 0,
-      credits: 250,
+      credits: 500,
       badge: "",
-      features: ["250 Outreach Credits", "Lead Outreach Unlock", "Profile Visibility"],
+      features: ["500 Outreach Credits", "Lead Outreach Unlock", "Profile Visibility"],
     },
     {
       id: "con-growth",
       name: "Advisory Growth",
-      amountInr: 4000,
+      amountInr: 7000,
       projectSlots: 0,
-      credits: 850,
+      credits: 1500,
       badge: "Most Popular",
-      features: ["850 Outreach Credits", "Featured Advisor Badge", "Faster Payout Window"],
+      features: ["1,500 Outreach Credits", "Featured Advisor Badge", "Faster Payout Window"],
     },
     {
       id: "con-partner",
       name: "Partner Studio",
-      amountInr: 8000,
+      amountInr: 10000,
       projectSlots: 0,
-      credits: 2000,
+      credits: 3000,
       badge: "Best Value",
-      features: ["2,000 Outreach Credits", "Top Search Placement", "Concierge Support"],
+      features: ["3,000 Outreach Credits", "Top Search Placement", "Concierge Support"],
+    },
+  ],
+  partner: [
+    {
+      id: "ptr-starter",
+      name: "Partner Starter",
+      amountInr: 3000,
+      projectSlots: 0,
+      credits: 500,
+      badge: "",
+      features: [
+        "500 Outreach Credits",
+        "Connect via Email, Chat & WhatsApp",
+        "List Idea & Capital or Operator Profile",
+        "Zero Follow-Up Cost After Unlock",
+      ],
+    },
+    {
+      id: "ptr-growth",
+      name: "Active Partner Pack",
+      amountInr: 7000,
+      projectSlots: 0,
+      credits: 1500,
+      badge: "Most Popular",
+      features: [
+        "1,500 Outreach Credits",
+        "Priority Partner Directory Badge",
+        "Direct WhatsApp & Founder Outreach",
+        "Featured in Partner Discovery",
+      ],
+    },
+    {
+      id: "ptr-pro",
+      name: "Syndicate Partner Pack",
+      amountInr: 10000,
+      projectSlots: 0,
+      credits: 3000,
+      badge: "Best Value",
+      features: [
+        "3,000 Outreach Credits",
+        "Unlimited Co-Building Inquiries",
+        "Top Placement in Business Partners",
+        "Priority Support & Matching",
+      ],
     },
   ],
   client: [
     {
       id: "cli-starter",
-      name: "Explorer Pack",
-      amountInr: 1000,
+      name: "Starter Pack",
+      amountInr: 3000,
       projectSlots: 0,
-      credits: 200,
+      credits: 500,
       badge: "",
-      features: ["200 Outreach Credits", "Unlock Verified Emails", "Direct Session Chat"],
+      features: ["500 Outreach Credits", "Unlock Verified Emails", "Direct Session Chat"],
     },
     {
       id: "cli-plus",
-      name: "Builder Plus",
-      amountInr: 2500,
+      name: "Growth Pack",
+      amountInr: 7000,
       projectSlots: 0,
-      credits: 600,
+      credits: 1500,
       badge: "Most Popular",
-      features: ["600 Outreach Credits", "Co-Founder & Founder Outreach", "Zero Follow-Up Cost"],
+      features: ["1,500 Outreach Credits", "Co-Founder & Founder Outreach", "Zero Follow-Up Cost"],
     },
     {
       id: "cli-max",
-      name: "Executive Access",
-      amountInr: 5000,
+      name: "Scale Pack",
+      amountInr: 10000,
       projectSlots: 0,
-      credits: 1400,
+      credits: 3000,
       badge: "Best Value",
-      features: ["1,400 Outreach Credits", "Priority Advisory Support", "Full Directory Outreach"],
+      features: ["3,000 Outreach Credits", "Priority Advisory Support", "Full Directory Outreach"],
     },
   ],
 };
 
-export const AUDIENCE_CATEGORIES = ["all", "business", "investor", "consultant", "client"];
+export const AUDIENCE_CATEGORIES = ["all", "business", "investor", "consultant", "partner", "client"];
 
 export const CONSULTANT_EXPERTISE_FIELDS = [
   "Fundraising & Pitch Decks",

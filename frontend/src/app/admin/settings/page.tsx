@@ -12,7 +12,7 @@ function Inner() {
 
   useEffect(() => {
     apiFetch<{ settings: { platform_commission_pct?: number } }>("/admin/settings")
-      .then((d) => setCommission(String(d.settings?.platform_commission_pct ?? 15)))
+      .then((d) => setCommission(String(d.settings?.platform_commission_pct ?? 20)))
       .catch(() => {});
   }, []);
 

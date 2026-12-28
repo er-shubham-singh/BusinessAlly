@@ -29,8 +29,7 @@ import type { PanelNavLink } from "@/components/PanelShell";
 export const BUSINESS_NAV: PanelNavLink[] = [
   { label: "My Businesses", href: "/business-panel", icon: LayoutDashboard },
   { label: "Add Project / Business", href: "/business-panel/projects/new", icon: PlusCircle },
-  { label: "Incoming Bids", href: "/business-panel/bids", icon: HandCoins },
-  { label: "Credits & Plans", href: "/business-panel/credits", icon: Coins },
+  { label: "Packages & Credits", href: "/business-panel/credits", icon: Coins },
   { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
 ];
 
@@ -45,9 +44,20 @@ export const INVESTOR_NAV: PanelNavLink[] = [
 
 export const CONSULTANT_NAV: PanelNavLink[] = [
   { label: "Dashboard & Earnings", href: "/consultancy-panel", icon: LayoutDashboard },
+  { label: "My Profile & Approval", href: "/consultancy-panel/profile", icon: Users },
   { label: "Time Slot Scheduler", href: "/consultancy-panel/slots", icon: CalendarClock },
   { label: "Credits & Plans", href: "/consultancy-panel/credits", icon: Coins },
   { label: "Client Messages", href: "/chat", icon: MessageSquare },
+];
+
+export const PARTNER_NAV: PanelNavLink[] = [
+  { label: "Dashboard", href: "/partner-panel", icon: LayoutDashboard },
+  { label: "My Partner Profile", href: "/partner-panel/profile", icon: Users },
+  { label: "Browse Partners", href: "/business-partners", icon: Briefcase },
+  { label: "Explore Businesses", href: "/businesses", icon: Building2 },
+  { label: "Explore Founders", href: "/founders", icon: Compass },
+  { label: "Plans & Credits", href: "/partner-panel/credits", icon: Coins },
+  { label: "Messages / Chat", href: "/chat", icon: MessageSquare },
 ];
 
 export const CLIENT_NAV: PanelNavLink[] = [

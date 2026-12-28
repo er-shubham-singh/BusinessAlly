@@ -5,11 +5,11 @@ const contactUnlockSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     targetType: {
       type: String,
-      enum: ["business", "investor", "consultant", "founder", "cofounder", "user"],
+      enum: ["business", "investor", "consultant", "partner", "founder", "cofounder", "user"],
       required: true,
     },
     targetId: { type: String, required: true },
-    channel: { type: String, enum: ["mail", "chat"], required: true },
+    channel: { type: String, enum: ["mail", "chat", "details", "whatsapp"], required: true },
     creditsPaid: { type: Number, default: 0 },
     tier: { type: String, default: "Entry Tier" },
   },

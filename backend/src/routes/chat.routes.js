@@ -120,7 +120,6 @@ router.post(
       userId: req.user._id,
       targetType,
       targetId: unlockKeyId,
-      channel: "chat",
     }).lean();
 
     let creditsCharged = 0;
@@ -178,25 +177,33 @@ router.post(
       });
       conv.lastMessageText = msg.body;
       conv.lastMessageAt = new Date();
+      if (!conv.emailAlertCounts) conv.emailAlertCounts = new Map();
+      if (!conv.lastEmailAlertAt) conv.lastEmailAlertAt = new Map();
+      const rKey = String(receiver._id);
+      const sentInitCount = Number(conv.emailAlertCounts.get(rKey) || 0);
+      if (receiver.email && sentInitCount < 2) {
+        conv.emailAlertCounts.set(rKey, sentInitCount + 1);
+        conv.lastEmailAlertAt.set(rKey, new Date());
+        sendTransactionalEmail({
+          to: receiver.email,
+          replyTo: req.user.email,
+          subject: `New message from ${req.user.name} on PairWork`,
+          badge: "Direct Message",
+          heading: `${req.user.name} sent you a message`,
+          intro: msg.body,
+          details: [
+            { label: "From", value: `${req.user.name} (${req.user.companyName || req.user.role})` },
+            { label: "Context", value: conv.contextTitle || "Direct Outreach" },
+          ],
+          ctaText: `Reply to ${req.user.name}`,
+          ctaUrl: `/chat?c=${conv._id}`,
+          footnote: "Reply in PairWork Chat for instant real-time messaging (email alerts are capped at 2 per thread to keep your inbox clean).",
+          category: "chat",
+        }).catch(() => {});
+      }
       await conv.save();
       emitToConversation(conv._id, "chat:message", msg);
       emitToUser(receiver._id, "chat:message", msg);
-      sendTransactionalEmail({
-        to: receiver.email,
-        replyTo: req.user.email,
-        subject: `New message from ${req.user.name} on PairWork`,
-        badge: "Direct Message",
-        heading: `${req.user.name} sent you a message`,
-        intro: msg.body,
-        details: [
-          { label: "From", value: `${req.user.name} (${req.user.companyName || req.user.role})` },
-          { label: "Context", value: conv.contextTitle || "Direct Outreach" },
-        ],
-        ctaText: `Reply to ${req.user.name}`,
-        ctaUrl: `/chat?c=${conv._id}`,
-        footnote: "Reply in PairWork Chat — both sides receive instant email notifications on every reply.",
-        category: "chat",
-      }).catch(() => {});
     }
 
     const populated = await Conversation.findById(conv._id)
@@ -283,8 +290,20 @@ router.post(
       linkUrl: `/chat?c=${conv._id}`,
     });
 
-    // Mirror EVERY message & reply to the receiver's registered email (Internshala-style)
-    if (receiver?.email) {
+    // Cap email alerts at MAX 2 per recipient per conversation (15-min cooldown) to protect Zoho email credits.
+    // Real-time Socket.IO, in-app bell & push notifications still fire on EVERY message.
+    const rKey = String(receiverId);
+    const sentCount = Number(conv.emailAlertCounts?.get(rKey) || 0);
+    const lastSentAt = conv.lastEmailAlertAt?.get(rKey) ? new Date(conv.lastEmailAlertAt.get(rKey)).getTime() : 0;
+    const cooldownPassed = Date.now() - lastSentAt >= 15 * 60 * 1000;
+
+    if (receiver?.email && sentCount < 2 && (sentCount === 0 || cooldownPassed)) {
+      if (!conv.emailAlertCounts) conv.emailAlertCounts = new Map();
+      if (!conv.lastEmailAlertAt) conv.lastEmailAlertAt = new Map();
+      conv.emailAlertCounts.set(rKey, sentCount + 1);
+      conv.lastEmailAlertAt.set(rKey, new Date());
+      await conv.save();
+
       sendTransactionalEmail({
         to: receiver.email,
         replyTo: req.user.email,
@@ -303,7 +322,10 @@ router.post(
         ],
         ctaText: `Reply to ${req.user.name}`,
         ctaUrl: `/chat?c=${conv._id}`,
-        footnote: "Reply in PairWork Chat so your full thread stays synced — both sides get instant email alerts on every reply.",
+        footnote:
+          sentCount + 1 >= 2
+            ? "To save your inbox, further replies in this thread will notify you inside PairWork Chat & push notifications."
+            : "Reply in PairWork Chat so your full thread stays synced.",
         category: "chat",
       }).catch(() => {});
     }

@@ -150,9 +150,11 @@ export async function showSystemNotification({
         icon: "/icon.svg",
         badge: "/icon.svg",
         tag: notifTag,
+        renotify: true,
+        vibrate: [200, 100, 200],
         requireInteraction: false,
         data: { link },
-      });
+      } as NotificationOptions);
       return true;
     }
   } catch {

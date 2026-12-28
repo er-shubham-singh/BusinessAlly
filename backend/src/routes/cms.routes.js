@@ -4,6 +4,7 @@ import { Investor } from "../models/Investor.js";
 import { Consultant } from "../models/Consultant.js";
 import { Founder } from "../models/Founder.js";
 import { CoFounder } from "../models/CoFounder.js";
+import { PartnerProfile } from "../models/PartnerProfile.js";
 import { Course } from "../models/Course.js";
 import { Event } from "../models/Event.js";
 import { BlogPost } from "../models/BlogPost.js";
@@ -21,7 +22,7 @@ router.get(
     const cached = getCachedCounts();
     if (cached) return res.json({ success: true, cached: true, counts: cached });
 
-    const [businesses, investors, consultants, founders, cofounders, courses, events, blogs] =
+    const [businesses, investors, consultants, founders, cofounders, partners, courses, events, blogs] =
       await Promise.all([
         Business.countDocuments({ status: "approved" }),
         Investor.countDocuments(),
@@ -32,12 +33,13 @@ router.get(
           badge: { $ne: "YC Alumni" },
           roleTitle: { $not: COFOUNDER_EXCLUDED_ROLE_REGEX },
         }),
+        PartnerProfile.countDocuments({ status: "active" }),
         Course.countDocuments({ status: "published" }),
         Event.countDocuments({ status: "published" }),
         BlogPost.countDocuments({ status: "published", publishAt: { $lte: new Date() } }),
       ]);
 
-    const counts = { businesses, investors, consultants, founders, cofounders, courses, events, blogs };
+    const counts = { businesses, investors, consultants, founders, cofounders, partners, courses, events, blogs };
     setCachedCounts(counts);
     res.json({ success: true, cached: false, counts });
   })

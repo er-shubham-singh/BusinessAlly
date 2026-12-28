@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react"
 import { apiFetch } from "./api";
 import { getSocket } from "./socket";
 import { useAuth } from "./auth-context";
+import { showSystemNotification } from "./firebasePush";
 
 export interface PublicCounts {
   businesses: number;
@@ -12,6 +13,7 @@ export interface PublicCounts {
   consultants: number;
   founders: number;
   cofounders: number;
+  partners?: number;
   courses: number;
   events: number;
   blogs: number;
@@ -28,8 +30,18 @@ export interface MeetingPopupData {
   urgent?: boolean;
 }
 
+export interface UnlockTarget {
+  targetType: "business" | "investor" | "consultant" | "partner" | "founder" | "cofounder";
+  targetId: string;
+  name: string;
+  subtitle?: string;
+  creditCost?: number;
+  creditTier?: string;
+  onUnlocked?: (details: Record<string, unknown>) => void;
+}
+
 export interface OutreachTarget {
-  targetType: "business" | "investor" | "consultant" | "founder" | "cofounder";
+  targetType: "business" | "investor" | "consultant" | "partner" | "founder" | "cofounder";
   targetId: string;
   name: string;
   subtitle?: string;
@@ -68,10 +80,19 @@ interface UIContextValue {
   outreachModal: OutreachTarget | null;
   openOutreachModal: (target: OutreachTarget) => void;
   closeOutreachModal: () => void;
+  unlockModal: UnlockTarget | null;
+  openUnlockModal: (target: UnlockTarget) => void;
+  closeUnlockModal: () => void;
+  unlockedKeys: Set<string>;
+  isProfileUnlocked: (targetType: string, targetId: string) => boolean;
+  markProfileUnlocked: (targetType: string, targetId: string) => void;
   meetingPopup: MeetingPopupData | null;
   dismissMeetingPopup: () => void;
   unreadNotifications: number;
   setUnreadNotifications: (n: number) => void;
+  unreadConsultancyMessages: number;
+  unreadConsultancyByBooking: Record<string, number>;
+  refreshUnreadConsultancy: () => Promise<void>;
 }
 
 const defaultCounts: PublicCounts = {
@@ -80,6 +101,7 @@ const defaultCounts: PublicCounts = {
   consultants: 0,
   founders: 0,
   cofounders: 0,
+  partners: 0,
   courses: 0,
   events: 0,
   blogs: 0,
@@ -124,10 +146,19 @@ const UIContext = createContext<UIContextValue>({
   outreachModal: null,
   openOutreachModal: () => {},
   closeOutreachModal: () => {},
+  unlockModal: null,
+  openUnlockModal: () => {},
+  closeUnlockModal: () => {},
+  unlockedKeys: new Set<string>(),
+  isProfileUnlocked: () => false,
+  markProfileUnlocked: () => {},
   meetingPopup: null,
   dismissMeetingPopup: () => {},
   unreadNotifications: 0,
   setUnreadNotifications: () => {},
+  unreadConsultancyMessages: 0,
+  unreadConsultancyByBooking: {},
+  refreshUnreadConsultancy: async () => {},
 });
 
 export function UIProvider({ children }: { children: React.ReactNode }) {
@@ -137,8 +168,45 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [lowCreditModal, setLowCreditModal] = useState<{ open: boolean; required?: number; tier?: string; message?: string }>({ open: false });
   const [outreachModal, setOutreachModal] = useState<OutreachTarget | null>(null);
+  const [unlockModal, setUnlockModal] = useState<UnlockTarget | null>(null);
+  const [unlockedKeys, setUnlockedKeys] = useState<Set<string>>(new Set());
   const [meetingPopup, setMeetingPopup] = useState<MeetingPopupData | null>(null);
+
+  const isProfileUnlocked = useCallback(
+    (targetType: string, targetId: string) => {
+      if (user?.role === "admin") return true;
+      return unlockedKeys.has(`${targetType}:${String(targetId)}`);
+    },
+    [user, unlockedKeys]
+  );
+
+  const markProfileUnlocked = useCallback((targetType: string, targetId: string) => {
+    setUnlockedKeys((prev) => {
+      const next = new Set(prev);
+      next.add(`${targetType}:${String(targetId)}`);
+      return next;
+    });
+  }, []);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadConsultancyMessages, setUnreadConsultancyMessages] = useState(0);
+  const [unreadConsultancyByBooking, setUnreadConsultancyByBooking] = useState<Record<string, number>>({});
+
+  const refreshUnreadConsultancy = useCallback(async () => {
+    if (!user) {
+      setUnreadConsultancyMessages(0);
+      setUnreadConsultancyByBooking({});
+      return;
+    }
+    try {
+      const res = await apiFetch<{ total: number; byBooking: Record<string, number> }>(
+        "/consultants/bookings/unread-count"
+      );
+      setUnreadConsultancyMessages(res.total || 0);
+      setUnreadConsultancyByBooking(res.byBooking || {});
+    } catch {
+      // ignore
+    }
+  }, [user]);
 
   const refreshCounts = useCallback(async () => {
     try {
@@ -181,11 +249,18 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) {
       setUnreadNotifications(0);
+      setUnreadConsultancyMessages(0);
+      setUnreadConsultancyByBooking({});
+      setUnlockedKeys(new Set());
       return;
     }
     apiFetch<{ unreadCount: number }>("/notifications")
       .then((d) => setUnreadNotifications(d.unreadCount || 0))
       .catch(() => {});
+    apiFetch<{ unlockedKeys: string[] }>("/credits/unlocks")
+      .then((d) => setUnlockedKeys(new Set(d.unlockedKeys || [])))
+      .catch(() => {});
+    refreshUnreadConsultancy();
 
     const socket = getSocket();
     const onMeeting = (payload: MeetingPopupData) => {
@@ -195,13 +270,45 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
     const onNotif = () => {
       setUnreadNotifications((n) => n + 1);
     };
+    const onConsultMsg = (payload: {
+      bookingId?: string;
+      senderId?: string;
+      senderName?: string;
+      text?: string;
+      linkUrl?: string;
+    }) => {
+      if (!payload || String(payload.senderId) === String(user._id)) return;
+      refreshUnreadConsultancy();
+      const title = `New message from ${payload.senderName || "Advisor"}`;
+      const body = payload.text ? payload.text.slice(0, 140) : "You received a new consultation message.";
+      const link = payload.linkUrl || (user.role === "consultant" ? "/consultancy-panel?tab=chat" : "/client-panel");
+      // Trigger WhatsApp-style native mobile status bar / OS sidebar notification
+      showSystemNotification({
+        title,
+        body,
+        link,
+        tag: payload.bookingId ? `pw-chat-${payload.bookingId}` : undefined,
+      }).catch(() => {});
+      toast(body, "info", {
+        title,
+        duration: 6000,
+        action: {
+          label: "Open Chat →",
+          onClick: () => {
+            if (typeof window !== "undefined") window.location.href = link;
+          },
+        },
+      });
+    };
     socket.on("meeting:reminder", onMeeting);
     socket.on("notification:new", onNotif);
+    socket.on("consultancy:message", onConsultMsg);
     return () => {
       socket.off("meeting:reminder", onMeeting);
       socket.off("notification:new", onNotif);
+      socket.off("consultancy:message", onConsultMsg);
     };
-  }, [user, toast]);
+  }, [user, toast, refreshUnreadConsultancy]);
 
   return (
     <UIContext.Provider
@@ -217,10 +324,19 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
         outreachModal,
         openOutreachModal: (target) => setOutreachModal(target),
         closeOutreachModal: () => setOutreachModal(null),
+        unlockModal,
+        openUnlockModal: (target) => setUnlockModal(target),
+        closeUnlockModal: () => setUnlockModal(null),
+        unlockedKeys,
+        isProfileUnlocked,
+        markProfileUnlocked,
         meetingPopup,
         dismissMeetingPopup: () => setMeetingPopup(null),
         unreadNotifications,
         setUnreadNotifications,
+        unreadConsultancyMessages,
+        unreadConsultancyByBooking,
+        refreshUnreadConsultancy,
       }}
     >
       {children}

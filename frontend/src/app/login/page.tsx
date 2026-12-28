@@ -24,11 +24,11 @@ import { getPanelPathForRole } from "@/lib/format";
 import { BrandLoader } from "@/components/SharedBits";
 import { FirebaseAuthButton } from "@/components/FirebaseAuthButton";
 
-type LoginMode = "business" | "investor" | "consultant" | "client";
+type LoginMode = "business" | "consultant" | "partner" | "client";
 
 function getRoleMeta(role: string): { label: string; mode: LoginMode } {
-  if (role === "investor") return { label: "Investor", mode: "investor" };
   if (role === "consultant") return { label: "Consultancy", mode: "consultant" };
+  if (role === "partner") return { label: "Business Partner", mode: "partner" };
   if (role === "client") return { label: "User (Client)", mode: "client" };
   return { label: "Business", mode: "business" };
 }
@@ -42,12 +42,12 @@ function LoginInner() {
   const modeParam = sp.get("mode");
   const nextPath = sp.get("next") || "";
   const initialMode: LoginMode =
-    modeParam === "investor"
-      ? "investor"
-      : modeParam === "client"
-        ? "client"
-        : modeParam === "consultant"
-          ? "consultant"
+    modeParam === "client"
+      ? "client"
+      : modeParam === "consultant"
+        ? "consultant"
+        : modeParam === "partner"
+          ? "partner"
           : "business";
 
   const [loginMode, setLoginMode] = useState<LoginMode>(initialMode);
@@ -56,8 +56,8 @@ function LoginInner() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const isInvestorMode = loginMode === "investor";
   const isConsultancyMode = loginMode === "consultant";
+  const isPartnerMode = loginMode === "partner";
   const isClientMode = loginMode === "client";
 
   const trimmed = identifier.trim();
@@ -107,8 +107,8 @@ function LoginInner() {
 
   const demoAccounts: { label: string; email: string; mode: LoginMode }[] = [
     { label: "Business", email: "founder@kavyafin.in", mode: "business" },
-    { label: "Investor", email: "investor@meridianventures.in", mode: "investor" },
     { label: "Consultant", email: "meera@iyeradvisory.in", mode: "consultant" },
+    { label: "Partner", email: "partner@pairwork.in", mode: "partner" },
     { label: "User", email: "siddharth@example.com", mode: "client" },
     { label: "Admin", email: "admin@businessally.in", mode: "business" },
   ];
@@ -134,26 +134,26 @@ function LoginInner() {
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-[28px]">Welcome back</h1>
                 <p className="mt-1 text-sm text-slate-500">
-                  {isInvestorMode
-                    ? "Sign in to place bids, track your portfolio & alerts."
-                    : isConsultancyMode
-                      ? "Sign in to manage your consultancy profile & bookings."
+                  {isConsultancyMode
+                    ? "Sign in to manage your consultancy profile & bookings."
+                    : isPartnerMode
+                      ? "Sign in to connect with ideas, capital & operators."
                       : isClientMode
                         ? "Sign in to access sessions and expert chat."
                         : "Sign in to add your business and team details."}
                 </p>
               </div>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#dce4c9] bg-[#e9eee0] text-[#0a2e24]">
-                {isInvestorMode ? <CircleDollarSign size={20} /> : isConsultancyMode ? <Sparkles size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
+                {isConsultancyMode ? <Sparkles size={20} /> : isPartnerMode ? <ShieldCheck size={20} /> : isClientMode ? <User size={20} /> : <Rocket size={20} />}
               </span>
             </div>
 
-            {/* 4-Way Role Toggle: Business | Investor | Consult | User */}
+            {/* 4-Way Role Toggle: Business | Consult | Partner | User */}
             <div role="tablist" className="mt-5 grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {[
                 { id: "business" as LoginMode, label: "Business", icon: Rocket },
-                { id: "investor" as LoginMode, label: "Investor", icon: CircleDollarSign },
                 { id: "consultant" as LoginMode, label: "Consult", icon: Sparkles },
+                { id: "partner" as LoginMode, label: "Partner", icon: ShieldCheck },
                 { id: "client" as LoginMode, label: "User", icon: User },
               ].map((t) => {
                 const Icon = t.icon;
@@ -167,10 +167,10 @@ function LoginInner() {
                     onClick={() => setLoginMode(t.id)}
                     className={`flex h-9 items-center justify-center gap-1 rounded-lg px-1.5 text-[11px] font-bold transition-all ${
                       active
-                        ? t.id === "investor"
-                          ? "bg-[#1d5744] text-white shadow-sm"
-                          : t.id === "consultant"
-                            ? "bg-[#124034] text-white shadow-sm"
+                        ? t.id === "consultant"
+                          ? "bg-[#124034] text-white shadow-sm"
+                          : t.id === "partner"
+                            ? "bg-[#0a2e24] text-[#dce4c9] shadow-sm"
                             : t.id === "client"
                               ? "bg-slate-950 text-white shadow-sm"
                               : "bg-white text-slate-950 shadow-sm ring-1 ring-slate-200/80"
@@ -185,7 +185,7 @@ function LoginInner() {
             </div>
 
             <FirebaseAuthButton
-              label={`Continue with Google (${isInvestorMode ? "Investor" : isConsultancyMode ? "Consult" : isClientMode ? "User" : "Business"})`}
+              label={`Continue with Google (${isConsultancyMode ? "Consult" : isPartnerMode ? "Partner" : isClientMode ? "User" : "Business"})`}
               role={loginMode}
               nextPath={nextPath}
               className="mt-4"
@@ -235,12 +235,12 @@ function LoginInner() {
                 <span>
                   {loading
                     ? "Signing in..."
-                    : isInvestorMode
-                      ? "Sign In to Investor Panel"
-                      : isClientMode
-                        ? "Sign In to User Panel"
-                        : isConsultancyMode
-                          ? "Sign In to Consultants Dashboard"
+                    : isClientMode
+                      ? "Sign In to User Panel"
+                      : isConsultancyMode
+                        ? "Sign In to Consultants Dashboard"
+                        : isPartnerMode
+                          ? "Sign In to Partner Panel"
                           : "Sign In as Business"}
                 </span>
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
@@ -262,9 +262,9 @@ function LoginInner() {
 
             <div className="mt-6 border-t border-slate-100 pt-5 text-center">
               <p className="text-sm text-slate-500">
-                New {isInvestorMode ? "investor" : isConsultancyMode ? "consultant" : isClientMode ? "user" : "business"}?{" "}
+                New {isConsultancyMode ? "consultant" : isPartnerMode ? "partner" : isClientMode ? "user" : "business"}?{" "}
                 <Link href={`/register?mode=${loginMode}${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ""}`} className="font-semibold text-[#124034] hover:underline">
-                  Create {isInvestorMode ? "investor" : isConsultancyMode ? "consultancy" : isClientMode ? "user" : "business"} account
+                  Create {isConsultancyMode ? "consultancy" : isPartnerMode ? "partner" : isClientMode ? "user" : "business"} account
                 </Link>
               </p>
             </div>

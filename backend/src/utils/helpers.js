@@ -46,8 +46,24 @@ export function getCreditCostForTarget(targetType, profile = {}) {
     return { credits: 2, tier: "Entry Tier" };
   }
 
+  if (targetType === "partner") {
+    if (profile.partnerType === "idea_and_capital" && Number(profile.investmentBudgetInr || 0) >= 1000000) {
+      return { credits: 5, tier: "Mid Tier" };
+    }
+    return { credits: 2, tier: "Entry Tier" };
+  }
+
   // businesses, clients, users
   return { credits: 2, tier: "Entry Tier" };
+}
+
+export function buildWhatsAppUrl(rawNumber = "", message = "") {
+  let digits = String(rawNumber || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 10) digits = `91${digits}`;
+  if (digits.length < 10) return "";
+  const text = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${digits}${text}`;
 }
 
 export function maskEmail(email = "") {

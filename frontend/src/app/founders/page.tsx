@@ -2,10 +2,11 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, MapPin, Building2 } from "lucide-react";
+import { Search, MapPin, Building2, Lock, Unlock, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { INDUSTRIES } from "@/lib/constants";
 import { getInitials } from "@/lib/format";
+import { useUI } from "@/lib/ui-context";
 import { ActiveFilterChips, FilterDrawer, FilterTriggerButton } from "@/components/FilterDrawer";
 import { BrandLoader, OutreachButtons, Pagination } from "@/components/SharedBits";
 
@@ -21,6 +22,7 @@ interface FounderItem {
   bio: string;
   stage: string;
   hasEmail: boolean;
+  hasWhatsapp?: boolean;
   canChat: boolean;
   chatUserId?: string | null;
   creditCost: number;
@@ -37,6 +39,8 @@ interface TabCounts {
 
 function FoundersContent() {
   const sp = useSearchParams();
+  const { isProfileUnlocked, openUnlockModal } = useUI();
+  const [viewedFounder, setViewedFounder] = useState<FounderItem | null>(null);
   const [tab, setTab] = useState("all"); // All default selected
   const [q, setQ] = useState(sp.get("q") || "");
   const [industry, setIndustry] = useState("");
@@ -147,47 +151,119 @@ function FoundersContent() {
         <BrandLoader />
       ) : (
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((f) => (
-            <div key={f._id} className="ba-card flex flex-col p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
-                  {getInitials(f.name)}
+          {items.map((f) => {
+            const unlocked = isProfileUnlocked("founder", f._id);
+            const cost = f.creditCost || 2;
+            return (
+              <div key={f._id} className="ba-card flex flex-col p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
+                    {getInitials(f.name)}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-sm font-bold text-[#0a2e24] dark:text-slate-50">{f.name}</h2>
+                    <p className="truncate text-xs text-slate-600 dark:text-slate-400">{f.roleTitle}</p>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-[#1d5744] dark:text-emerald-400">
+                      <Building2 className="h-3 w-3 shrink-0" /> {f.company}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-bold text-[#0a2e24] dark:text-slate-50">{f.name}</h2>
-                  <p className="truncate text-xs text-slate-600 dark:text-slate-400">{f.roleTitle}</p>
-                  <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-[#1d5744] dark:text-emerald-400">
-                    <Building2 className="h-3 w-3 shrink-0" /> {f.company}
-                  </p>
+                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                  <span className="rounded bg-[#eef3e8] px-2 py-0.5 text-[#0a2e24] dark:bg-amber-950/60 dark:text-amber-300">
+                    {f.badge || f.cohort}
+                  </span>
+                  <span className="rounded border border-slate-200 px-2 py-0.5 text-slate-600 dark:border-slate-700 dark:text-slate-300">
+                    {f.industry}
+                  </span>
+                </div>
+                <p className={`mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400 ${!unlocked ? "select-none blur-[3px]" : ""}`}>
+                  {f.bio}
+                </p>
+                <div className="mt-auto mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                    <MapPin className="h-3 w-3" /> {f.city}
+                  </span>
+                  {unlocked ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setViewedFounder(f)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-[#0a2e24] hover:bg-[#eef1e8]"
+                      >
+                        <Unlock className="h-3 w-3 text-[#1d5744]" /> View
+                      </button>
+                      <OutreachButtons
+                        targetType="founder"
+                        targetId={f._id}
+                        name={f.name}
+                        hasEmail={f.hasEmail}
+                        hasWhatsapp={f.hasWhatsapp}
+                        canChat={f.canChat}
+                        chatUserId={f.chatUserId}
+                        creditCost={cost}
+                        creditTier={f.creditTier}
+                        compact
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openUnlockModal({
+                          targetType: "founder",
+                          targetId: f._id,
+                          name: f.name,
+                          subtitle: `${f.roleTitle} · ${f.company}`,
+                          creditCost: cost,
+                          creditTier: f.creditTier,
+                          onUnlocked: () => setViewedFounder(f),
+                        })
+                      }
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#c8d4b4] bg-[#eef1e8] px-3 text-[11px] font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
+                    >
+                      <Lock className="h-3 w-3 text-amber-600" /> Unlock ({cost} cr)
+                    </button>
+                  )}
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-                <span className="rounded bg-[#eef3e8] px-2 py-0.5 text-[#0a2e24] dark:bg-amber-950/60 dark:text-amber-300">
-                  {f.badge || f.cohort}
-                </span>
-                <span className="rounded border border-slate-200 px-2 py-0.5 text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                  {f.industry}
-                </span>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Unlocked Founder Full Details Modal */}
+      {viewedFounder && (
+        <div className="fixed inset-0 z-[125] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+          <div className="ba-card w-full max-w-md space-y-4 p-6 shadow-2xl">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-[#0a2e24] dark:text-white">{viewedFounder.name}</h3>
+                <p className="text-xs font-semibold text-[#1d5744]">{viewedFounder.roleTitle} · {viewedFounder.company}</p>
               </div>
-              <p className="mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">{f.bio}</p>
-              <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 mt-4 dark:border-slate-800">
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                  <MapPin className="h-3 w-3" /> {f.city}
-                </span>
-                <OutreachButtons
-                  targetType="founder"
-                  targetId={f._id}
-                  name={f.name}
-                  hasEmail={f.hasEmail}
-                  canChat={f.canChat}
-                  chatUserId={f.chatUserId}
-                  creditCost={f.creditCost}
-                  creditTier={f.creditTier}
-                  compact
-                />
-              </div>
+              <button type="button" onClick={() => setViewedFounder(null)} className="rounded p-1 hover:bg-slate-100">
+                <X size={16} />
+              </button>
             </div>
-          ))}
+            <div className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span className="rounded bg-[#eef3e8] px-2.5 py-0.5 text-[#0a2e24]">{viewedFounder.badge || viewedFounder.cohort}</span>
+              <span className="rounded border border-slate-200 px-2.5 py-0.5">{viewedFounder.industry}</span>
+              <span className="rounded border border-slate-200 px-2.5 py-0.5">{viewedFounder.city}</span>
+            </div>
+            <p className="text-xs leading-6 text-slate-600 dark:text-slate-300">{viewedFounder.bio || "Verified founder on PairWork."}</p>
+            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <OutreachButtons
+                targetType="founder"
+                targetId={viewedFounder._id}
+                name={viewedFounder.name}
+                hasEmail={viewedFounder.hasEmail}
+                hasWhatsapp={viewedFounder.hasWhatsapp}
+                canChat={viewedFounder.canChat}
+                chatUserId={viewedFounder.chatUserId}
+                creditCost={viewedFounder.creditCost}
+                creditTier={viewedFounder.creditTier}
+              />
+            </div>
+          </div>
         </div>
       )}
 

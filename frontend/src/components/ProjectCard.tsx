@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, ExternalLink, Package, Users, Wrench } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowUpRight, BadgeCheck, ExternalLink, Lock, Package, Wrench } from "lucide-react";
 import { TiltCard3D } from "./TiltCard3D";
 import { OutreachButtons } from "./SharedBits";
-import { PlaceBidModal } from "./PlaceBidModal";
-import { formatBidderCount, formatCompactINR, getBidStatusMeta } from "@/lib/format";
+import { useUI } from "@/lib/ui-context";
 
 export interface ProjectCardData {
   _id: string;
@@ -29,6 +28,7 @@ export interface ProjectCardData {
   askingAmountInr?: number;
   fundingRaisedInr?: number;
   hasEmail?: boolean;
+  hasWhatsapp?: boolean;
   canChat?: boolean;
   chatUserId?: string | null;
   creditCost?: number;
@@ -36,11 +36,25 @@ export interface ProjectCardData {
 }
 
 export function ProjectCard({ project }: { project: ProjectCardData }) {
-  const [bidCount, setBidCount] = useState(Number(project.bidCount || 0));
-  const [totalBidAmount, setTotalBidAmount] = useState(Number(project.totalBidAmountInr || 0));
-  const bidStatus = project.bidStatus || "open";
-  const bidType = project.bidType || "Equity";
-  const statusMeta = getBidStatusMeta(bidStatus);
+  const router = useRouter();
+  const { isProfileUnlocked, openUnlockModal } = useUI();
+  const unlocked = isProfileUnlocked("business", project._id);
+  const cost = project.creditCost || 2;
+  const tier = project.creditTier || "Entry Tier";
+
+  const openDetails = (e: React.MouseEvent) => {
+    if (unlocked) return;
+    e.preventDefault();
+    openUnlockModal({
+      targetType: "business",
+      targetId: project._id,
+      name: project.name,
+      subtitle: `${project.industry || "Business"}${project.city ? ` · ${project.city}` : ""}`,
+      creditCost: cost,
+      creditTier: tier,
+      onUnlocked: () => router.push(`/businesses/${project.slug}`),
+    });
+  };
   const prodCount = project.products?.length || 0;
   const svcCount = project.services?.length || 0;
   const offeringLabel = project.offeringType || "Products & Services";
@@ -67,7 +81,15 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
             )}
 
             <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1d5744] shadow">
-              <BadgeCheck size={13} /> Verified
+              {unlocked ? (
+                <>
+                  <BadgeCheck size={13} /> Unlocked
+                </>
+              ) : (
+                <>
+                  <Lock size={11} className="text-amber-600" /> {cost} cr to Unlock
+                </>
+              )}
             </span>
 
             <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
@@ -86,7 +108,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
           <div className="px-5 pt-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <Link href={`/businesses/${project.slug}`}>
+                <Link href={`/businesses/${project.slug}`} onClick={openDetails}>
                   <h3 className="truncate text-lg font-semibold text-slate-950 transition group-hover:text-[#0a2e24]">
                     {project.name}
                   </h3>
@@ -119,7 +141,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
               </div>
             )}
 
-              <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs">
+            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs">
               <div>
                 <span className="block text-[10px] font-medium text-slate-500">Products Listed</span>
                 <span className="font-bold text-slate-900">{prodCount}</span>
@@ -128,20 +150,6 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
                 <span className="block text-[10px] font-medium text-slate-500">Services Listed</span>
                 <span className="font-bold text-[#1d5744]">{svcCount}</span>
               </div>
-            </div>
-
-            {/* Live Bid Activity Summary Box (matches investorBuddy) */}
-            <div className="mt-2.5 flex items-center justify-between rounded-2xl border border-[#c8d4b4]/80 bg-[#eef1e8]/60 px-3 py-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0a2e24]">
-                <Users size={13} className="text-[#1d5744]" />
-                {formatBidderCount(bidCount)}
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-bold text-[#1d5744] tabular-nums">
-                {totalBidAmount > 0
-                  ? `${formatCompactINR(totalBidAmount)} bid`
-                  : `Min ${formatCompactINR(project.minBidAmountInr || 10000)}`}
-                <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} title={statusMeta.label} />
-              </span>
             </div>
           </div>
         </div>
@@ -153,6 +161,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
               targetId={project._id}
               name={project.name}
               hasEmail={project.hasEmail}
+              hasWhatsapp={project.hasWhatsapp}
               canChat={project.canChat}
               chatUserId={project.chatUserId}
               creditCost={project.creditCost || 2}
@@ -170,31 +179,23 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
                 <ExternalLink size={12} />
               </a>
             )}
-            <Link
-              href={`/businesses/${project.slug}`}
-              className="inline-flex h-8 items-center gap-0.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:border-[#1d5744] hover:text-[#0a2e24]"
-            >
-              View <ArrowUpRight size={12} />
-            </Link>
           </div>
 
-          <PlaceBidModal
-            businessId={project._id}
-            businessName={project.name}
-            businessSlug={project.slug}
-            stage={project.lifecycleStage || "Early Revenue"}
-            bidType={bidType}
-            bidStatus={bidStatus}
-            bidCount={bidCount}
-            totalBidAmountInr={totalBidAmount}
-            minBidAmountInr={project.minBidAmountInr || 10000}
-            triggerLabel="Place Bid"
-            triggerVariant="card"
-            onBidSuccess={(stats) => {
-              setBidCount(stats.bidCount);
-              setTotalBidAmount(stats.totalBidAmountInr);
-            }}
-          />
+          <Link
+            href={`/businesses/${project.slug}`}
+            onClick={openDetails}
+            className="ba-btn-primary inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-3.5 text-[11px] font-semibold"
+          >
+            {unlocked ? (
+              <>
+                Open Details <ArrowUpRight size={12} />
+              </>
+            ) : (
+              <>
+                <Lock size={11} /> Unlock ({cost} cr)
+              </>
+            )}
+          </Link>
         </div>
       </article>
     </TiltCard3D>

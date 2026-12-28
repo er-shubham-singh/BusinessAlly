@@ -47,18 +47,21 @@ router.get(
       .lean();
 
     const userIds = [...new Set(rawItems.map((c) => c.userId).filter(Boolean).map(String))];
-    const verifiedUsers = userIds.length
-      ? await User.find({ _id: { $in: userIds }, isEmailVerified: true }).select("_id").lean()
+    const users = userIds.length
+      ? await User.find({ _id: { $in: userIds } }).select("_id isEmailVerified whatsappNumber phone").lean()
       : [];
-    const verifiedSet = new Set(verifiedUsers.map((u) => String(u._id)));
+    const userMap = new Map(users.map((u) => [String(u._id), u]));
 
     let enriched = rawItems.map((c) => {
+      const u = c.userId ? userMap.get(String(c.userId)) : null;
       const hasEmail = Boolean(c.email && c.email.trim());
-      const canChat = Boolean(c.userId && verifiedSet.has(String(c.userId)));
+      const hasWhatsapp = Boolean(u?.whatsappNumber || u?.phone);
+      const canChat = Boolean(u?.isEmailVerified);
       const { credits, tier } = getCreditCostForTarget("cofounder", c);
       return {
         ...c,
         hasEmail,
+        hasWhatsapp,
         canChat,
         chatUserId: canChat ? String(c.userId) : null,
         creditCost: credits,

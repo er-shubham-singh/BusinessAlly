@@ -27,7 +27,7 @@ export function FirebaseAuthButton({
   className = "",
 }: {
   label?: string;
-  role?: "business" | "investor" | "consultant" | "client";
+  role?: "business" | "investor" | "consultant" | "partner" | "client";
   nextPath?: string;
   onSuccess?: (user: AuthUser) => void | Promise<void>;
   className?: string;

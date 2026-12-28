@@ -22,16 +22,18 @@ const router = express.Router();
 // Helper to decorate businesses with strict contact visibility flags
 async function attachContactFlags(items) {
   const ownerIds = [...new Set(items.map((b) => String(b.ownerId?._id || b.ownerId)).filter(Boolean))];
-  const owners = await User.find({ _id: { $in: ownerIds } }).select("_id isEmailVerified email name").lean();
+  const owners = await User.find({ _id: { $in: ownerIds } }).select("_id isEmailVerified email name whatsappNumber phone").lean();
   const ownerMap = new Map(owners.map((u) => [String(u._id), u]));
 
   return items.map((b) => {
     const owner = ownerMap.get(String(b.ownerId?._id || b.ownerId));
     const hasEmail = Boolean(b.workEmail || owner?.email);
+    const hasWhatsapp = Boolean(owner?.whatsappNumber || owner?.phone);
     const canChat = Boolean(owner?.isEmailVerified);
     return {
       ...b,
       hasEmail,
+      hasWhatsapp,
       canChat,
       contactEmailAvailable: hasEmail,
       chatUserId: canChat ? String(owner._id) : null,
@@ -190,13 +192,30 @@ function sanitizeBusinessPayload(body = {}) {
   return out;
 }
 
-// Owner's own businesses
+// Owner's own businesses + live package/slot summary
 router.get(
   "/mine",
   requireAuth,
   asyncHandler(async (req, res) => {
     const items = await Business.find({ ownerId: req.user._id }).sort({ createdAt: -1 }).lean();
-    res.json({ success: true, items });
+    const purchasedPlans = Array.isArray(req.user.purchasedPlans) ? req.user.purchasedPlans : [];
+    const listedCount = items.length;
+    const remainingSlots = Math.max(0, Number(req.user.projectSlots || 0));
+    const totalSlots = listedCount + remainingSlots;
+    res.json({
+      success: true,
+      items,
+      planSummary: {
+        activePlanName:
+          req.user.activePlanName ||
+          (purchasedPlans.length ? purchasedPlans[purchasedPlans.length - 1].name : ""),
+        purchasedPlans,
+        totalSlots,
+        listedCount,
+        remainingSlots,
+        credits: req.user.credits,
+      },
+    });
   })
 );
 

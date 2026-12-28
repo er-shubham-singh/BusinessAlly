@@ -30,15 +30,28 @@ interface Biz {
   viewCount: number;
 }
 
+interface PlanSummary {
+  activePlanName: string;
+  totalSlots: number;
+  listedCount: number;
+  remainingSlots: number;
+  credits: number;
+  purchasedPlans?: { name: string; projectSlots: number; credits: number }[];
+}
+
 function Inner() {
   const { user } = useAuth();
   const { refreshCounts } = useUI();
   const [items, setItems] = useState<Biz[]>([]);
+  const [planSummary, setPlanSummary] = useState<PlanSummary | null>(null);
   const [payTarget, setPayTarget] = useState<Biz | null>(null);
 
   const load = () => {
-    apiFetch<{ items: Biz[] }>("/businesses/mine")
-      .then((d) => setItems(d.items || []))
+    apiFetch<{ items: Biz[]; planSummary?: PlanSummary }>("/businesses/mine")
+      .then((d) => {
+        setItems(d.items || []);
+        if (d.planSummary) setPlanSummary(d.planSummary);
+      })
       .catch(() => {});
   };
 
@@ -60,18 +73,64 @@ function Inner() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="ba-card p-4">
-          <p className="text-[11px] text-slate-500">Total Listings</p>
-          <p className="mt-1 text-2xl font-bold text-[#0a2e24] dark:text-slate-50">{items.length}</p>
+          <p className="text-[11px] text-slate-500">Active Package</p>
+          <p className="mt-1 truncate text-lg font-bold text-[#0a2e24] dark:text-slate-50">
+            {planSummary?.activePlanName || "No Package Yet"}
+          </p>
         </div>
         <div className="ba-card p-4">
-          <p className="text-[11px] text-slate-500">Available Project Slots</p>
-          <p className="mt-1 text-2xl font-bold text-[#1d5744] dark:text-emerald-400">{user?.projectSlots || 0}</p>
+          <p className="text-[11px] text-slate-500">Businesses Listed</p>
+          <p className="mt-1 text-2xl font-bold text-[#0a2e24] dark:text-slate-50">
+            {planSummary?.listedCount ?? items.length}
+            <span className="ml-1 text-xs font-medium text-slate-400">/ {planSummary?.totalSlots ?? user?.projectSlots ?? 0}</span>
+          </p>
+        </div>
+        <div className="ba-card p-4">
+          <p className="text-[11px] text-slate-500">Remaining Slots</p>
+          <p className="mt-1 text-2xl font-bold text-[#1d5744] dark:text-emerald-400">
+            {planSummary?.remainingSlots ?? Math.max(0, (user?.projectSlots || 0) - items.length)}
+          </p>
         </div>
         <div className="ba-card p-4">
           <p className="text-[11px] text-slate-500">Outreach Credits</p>
-          <p className="mt-1 text-2xl font-bold text-[#0a2e24] dark:text-slate-50">{user?.credits || 0}</p>
+          <p className="mt-1 text-2xl font-bold text-[#0a2e24] dark:text-slate-50">
+            {planSummary?.credits ?? user?.credits ?? 0}
+          </p>
+        </div>
+      </div>
+
+      {/* 3 Business Listing Packages */}
+      <div className="ba-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#0a2e24] dark:text-white">Business Listing Packages</h2>
+            <p className="text-[11px] text-slate-500">Choose a package to list more verified businesses, products &amp; services and unlock higher reach.</p>
+          </div>
+          <Link href="/business-panel/credits" className="ba-btn-primary inline-flex h-8 items-center rounded-lg px-3.5 text-[11px] font-semibold">
+            Upgrade Package →
+          </Link>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
+          {[
+            { name: "Basic Plan", price: "₹3,000", slots: "1 Listing Slot", cr: "500 Credits", note: "Catalog + Verified badge" },
+            { name: "Growth Plan", price: "₹7,000", slots: "3 Listing Slots", cr: "1,500 Credits", note: "Most Popular · Priority reach", featured: true },
+            { name: "Enterprise Plan", price: "₹10,000", slots: "10 Listing Slots", cr: "3,000 Credits", note: "Best Value · Homepage featured" },
+          ].map((pkg) => (
+            <Link
+              key={pkg.name}
+              href="/business-panel/credits"
+              className={`rounded-xl border p-3.5 transition hover:border-[#1d5744] ${
+                pkg.featured ? "border-2 border-[#0a2e24] bg-[#eef3e8]/60 dark:border-emerald-500 dark:bg-emerald-950/30" : "border-slate-200 bg-[#faf8f4] dark:border-slate-700 dark:bg-slate-900"
+              }`}
+            >
+              <p className="font-bold text-[#0a2e24] dark:text-white">{pkg.name}</p>
+              <p className="mt-1 text-xl font-extrabold text-[#1d5744] dark:text-[#9ee0b5]">{pkg.price}</p>
+              <p className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">{pkg.slots} · {pkg.cr}</p>
+              <p className="mt-0.5 text-[10px] text-slate-500">{pkg.note}</p>
+            </Link>
+          ))}
         </div>
       </div>
 

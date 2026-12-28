@@ -7,6 +7,12 @@ import { User } from "../models/User.js";
 import { Payment } from "../models/Payment.js";
 import { CreditTransaction } from "../models/CreditTransaction.js";
 import { ContactUnlock } from "../models/ContactUnlock.js";
+import { Investor } from "../models/Investor.js";
+import { Consultant } from "../models/Consultant.js";
+import { Founder } from "../models/Founder.js";
+import { CoFounder } from "../models/CoFounder.js";
+import { PartnerProfile } from "../models/PartnerProfile.js";
+import { getCreditCostForTarget } from "../utils/helpers.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler, AppError } from "../middleware/errorHandler.js";
 import { verifyRazorpaySignature } from "../utils/hmac.js";
@@ -40,6 +46,111 @@ async function evaluateCoupon(rawCode, baseAmountInr, appliesTo = "all") {
   };
 }
 
+// List all target keys already unlocked by this user (one-time across details/mail/chat)
+router.get(
+  "/unlocks",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const unlocks = await ContactUnlock.find({ userId: req.user._id }).select("targetType targetId channel").lean();
+    const keySet = new Set();
+    for (const u of unlocks) {
+      keySet.add(`${u.targetType}:${u.targetId}`);
+    }
+    res.json({ success: true, unlockedKeys: Array.from(keySet) });
+  })
+);
+
+// Unified one-time credit unlock for full card details (business, founder, cofounder, consultant, investor)
+router.post(
+  "/unlock",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { targetType, targetId } = req.body || {};
+    const validTypes = ["business", "founder", "cofounder", "consultant", "investor", "partner"];
+    if (!validTypes.includes(targetType) || !targetId) {
+      throw new AppError(400, "INVALID_TARGET", "Valid targetType and targetId are required.");
+    }
+
+    let doc = null;
+    if (targetType === "business") doc = await Business.findById(targetId).lean();
+    else if (targetType === "founder") doc = await Founder.findById(targetId).lean();
+    else if (targetType === "cofounder") doc = await CoFounder.findById(targetId).lean();
+    else if (targetType === "consultant") doc = await Consultant.findById(targetId).lean();
+    else if (targetType === "investor") doc = await Investor.findById(targetId).lean();
+    else if (targetType === "partner") doc = await PartnerProfile.findById(targetId).lean();
+
+    if (!doc) throw new AppError(404, "NOT_FOUND", "Profile not found.");
+
+    const ownerId = doc.ownerId || doc.userId;
+    const isAdminOrOwner =
+      req.user.role === "admin" || (ownerId && String(ownerId) === String(req.user._id));
+
+    const existing = await ContactUnlock.findOne({
+      userId: req.user._id,
+      targetType,
+      targetId: String(targetId),
+    }).lean();
+
+    if (isAdminOrOwner || existing) {
+      return res.json({
+        success: true,
+        unlocked: true,
+        alreadyUnlocked: true,
+        creditsPaid: 0,
+        remainingCredits: req.user.credits,
+        details: doc,
+      });
+    }
+
+    const { credits: cost, tier } = getCreditCostForTarget(targetType, doc);
+    const userDoc = await User.findById(req.user._id);
+    if (!userDoc) throw new AppError(404, "USER_NOT_FOUND", "User not found.");
+
+    if (userDoc.credits < cost) {
+      throw new AppError(
+        402,
+        "LOW_CREDITS",
+        `Your credit is low (${userDoc.credits} cr left). Renew your credit pack to unlock ${doc.name || "full details"} (${cost} cr required).`,
+        { requiredCredits: cost, currentCredits: userDoc.credits, tier }
+      );
+    }
+
+    userDoc.credits -= cost;
+    await userDoc.save();
+
+    await ContactUnlock.create({
+      userId: userDoc._id,
+      targetType,
+      targetId: String(targetId),
+      channel: "details",
+      creditsPaid: cost,
+      tier,
+    });
+
+    await CreditTransaction.create({
+      userId: userDoc._id,
+      type: "spend",
+      amount: -cost,
+      balanceAfter: userDoc.credits,
+      reason: `Unlocked full details: ${doc.name || targetType} (${tier})`,
+      targetType,
+      targetId: String(targetId),
+      channel: "details",
+    });
+
+    res.json({
+      success: true,
+      unlocked: true,
+      alreadyUnlocked: false,
+      creditsPaid: cost,
+      tier,
+      remainingCredits: userDoc.credits,
+      details: doc,
+      message: `Unlocked ${doc.name || "profile"}! (${cost} cr deducted — free forever after this.)`,
+    });
+  })
+);
+
 // Role-scoped packs (only accessible inside panels)
 router.get(
   "/packs",
@@ -47,11 +158,25 @@ router.get(
   asyncHandler(async (req, res) => {
     const role = req.user.role === "admin" ? "business" : req.user.role;
     const packs = CREDIT_PACKS_BY_ROLE[role] || CREDIT_PACKS_BY_ROLE.client;
+    const listedCount = await Business.countDocuments({ ownerId: req.user._id });
+    const purchasedPlans = Array.isArray(req.user.purchasedPlans) ? req.user.purchasedPlans : [];
+    const remainingSlots = Math.max(0, Number(req.user.projectSlots || 0));
+    const totalSlots = listedCount + remainingSlots;
     res.json({
       success: true,
       role,
       credits: req.user.credits,
       projectSlots: req.user.projectSlots,
+      activePlanName: req.user.activePlanName || "",
+      purchasedPlans,
+      planSummary: {
+        activePlanName: req.user.activePlanName || (purchasedPlans.length ? purchasedPlans[purchasedPlans.length - 1].name : ""),
+        totalSlots,
+        purchasedSlotsTotal: purchasedPlans.reduce((s, p) => s + Number(p.projectSlots || 0), 0),
+        listedCount,
+        remainingSlots,
+        credits: req.user.credits,
+      },
       listingFeeInr: BUSINESS_LISTING_FEE_INR,
       razorpayConfigured: Boolean(env.razorpayKeyId && env.razorpayKeySecret),
       packs,
@@ -326,9 +451,28 @@ router.post(
       purpose
     );
 
-    if (amountInr > 0 && env.razorpayKeyId && env.razorpayKeySecret && razorpayOrderId) {
-      const ok = verifyRazorpaySignature({ orderId: razorpayOrderId, paymentId: razorpayPaymentId, signature: razorpaySignature });
+    if (amountInr > 0) {
+      if (!env.razorpayKeyId || !env.razorpayKeySecret) {
+        throw new AppError(503, "RAZORPAY_NOT_CONFIGURED", "Razorpay payment gateway is not configured on the server.");
+      }
+      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        throw new AppError(
+          400,
+          "PAYMENT_REQUIRED",
+          "Please complete Razorpay payment before activating this package."
+        );
+      }
+      const ok = verifyRazorpaySignature({
+        orderId: razorpayOrderId,
+        paymentId: razorpayPaymentId,
+        signature: razorpaySignature,
+      });
       if (!ok) throw new AppError(400, "INVALID_SIGNATURE", "Payment signature verification failed.");
+
+      const dup = await Payment.findOne({ razorpayPaymentId }).lean();
+      if (dup) {
+        throw new AppError(409, "DUPLICATE_PAYMENT", "This payment has already been processed.");
+      }
     }
 
     if (coupon) {
@@ -340,7 +484,7 @@ router.post(
       userId: req.user._id,
       purpose,
       planId: pack.id,
-      description: `${pack.name} (${pack.credits} credits${pack.projectSlots ? ` + ${pack.projectSlots} slot` : ""})`,
+      description: `${pack.name} (${pack.credits} credits${pack.projectSlots ? ` + ${pack.projectSlots} slot${pack.projectSlots > 1 ? "s" : ""}` : ""})`,
       baseAmountInr,
       discountInr,
       couponCode: appliedCoupon,
@@ -356,33 +500,62 @@ router.post(
 
     req.user.credits += pack.credits;
     req.user.projectSlots += pack.projectSlots || 0;
+    req.user.activePlanName = pack.name;
+    if (!Array.isArray(req.user.purchasedPlans)) req.user.purchasedPlans = [];
+    req.user.purchasedPlans.push({
+      packId: pack.id,
+      name: pack.name,
+      amountInr,
+      projectSlots: pack.projectSlots || 0,
+      credits: pack.credits,
+      couponCode: appliedCoupon,
+      purchasedAt: new Date(),
+    });
     await req.user.save();
+
+    const listedCount = await Business.countDocuments({ ownerId: req.user._id });
+    const remainingSlots = Math.max(0, Number(req.user.projectSlots || 0));
+    const totalSlots = listedCount + remainingSlots;
 
     await CreditTransaction.create({
       userId: req.user._id,
       type: "purchase",
       amount: pack.credits,
       balanceAfter: req.user.credits,
-      reason: `Purchased ${pack.name}${appliedCoupon ? ` (Coupon: ${appliedCoupon})` : ""}`,
+      reason: `Purchased ${pack.name} (+${pack.credits} cr${pack.projectSlots ? `, +${pack.projectSlots} slots` : ""})${appliedCoupon ? ` · Coupon: ${appliedCoupon}` : ""}`,
       paymentId: payment._id,
     });
 
+    const panelLink = req.user.role === "business" ? "/business-panel" : `/${req.user.role}-panel`;
+
+    // Real-time popup + bell + OS/mobile push notification
+    createNotification({
+      userId: req.user._id,
+      title: `Package Activated: ${pack.name}`,
+      body: `+${pack.credits.toLocaleString("en-IN")} credits${pack.projectSlots ? ` & +${pack.projectSlots} listing slot(s)` : ""} stacked! Total: ${req.user.credits.toLocaleString("en-IN")} cr · ${remainingSlots} slot(s) remaining.`,
+      type: "payment",
+      linkUrl: panelLink,
+      meta: { tag: `pkg-${payment._id}`, packId: pack.id },
+    }).catch(() => {});
+
     sendTransactionalEmail({
       to: req.user.email,
-      subject: `Payment confirmed: ${pack.name}`,
-      badge: "Payment Receipt",
-      heading: "Credits Added to Your Account",
-      intro: `Your purchase of ${pack.name} is complete.`,
+      subject: `Package Purchased: ${pack.name} — PairWork Receipt`,
+      badge: "Package Activated",
+      heading: `${pack.name} Added to Your Account`,
+      intro: `Your purchase of ${pack.name} is confirmed and stacked onto your current balance.`,
       details: [
-        { label: "Plan", value: pack.name },
+        { label: "Active Package", value: pack.name },
         { label: "Credits Added", value: `+${pack.credits.toLocaleString("en-IN")}` },
-        { label: "Project Slots Added", value: String(pack.projectSlots || 0) },
-        { label: "Amount Paid", value: `₹${amountInr.toLocaleString("en-IN")}` },
         { label: "New Credit Balance", value: req.user.credits.toLocaleString("en-IN") },
+        { label: "Slots Added", value: `+${pack.projectSlots || 0}` },
+        { label: "Total Slots / Listed / Remaining", value: `${totalSlots} total · ${listedCount} listed · ${remainingSlots} remaining` },
+        { label: "Amount Paid", value: `₹${amountInr.toLocaleString("en-IN")}` },
       ],
       ctaText: "Go to Workspace",
-      ctaUrl: req.user.role === "business" ? "/business-panel" : `/${req.user.role}-panel`,
+      ctaUrl: panelLink,
       category: "payment",
+      respectUnsubscribe: false,
     }).catch(() => {});
 
     res.json({
@@ -390,7 +563,17 @@ router.post(
       payment,
       credits: req.user.credits,
       projectSlots: req.user.projectSlots,
-      message: `${pack.credits} credits added${pack.projectSlots ? ` + ${pack.projectSlots} project slot unlocked` : ""}!`,
+      activePlanName: req.user.activePlanName,
+      purchasedPlans: req.user.purchasedPlans,
+      planSummary: {
+        activePlanName: req.user.activePlanName,
+        totalSlots,
+        purchasedSlotsTotal: req.user.purchasedPlans.reduce((s, p) => s + Number(p.projectSlots || 0), 0),
+        listedCount,
+        remainingSlots,
+        credits: req.user.credits,
+      },
+      message: `${pack.name} activated! +${pack.credits.toLocaleString("en-IN")} credits${pack.projectSlots ? ` & +${pack.projectSlots} listing slot(s)` : ""} added (${remainingSlots} remaining).`,
     });
   })
 );

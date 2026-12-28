@@ -9,7 +9,7 @@ export interface AuthUser {
   _id: string;
   name: string;
   email: string;
-  role: "business" | "investor" | "consultant" | "client" | "admin";
+  role: "business" | "investor" | "consultant" | "partner" | "client" | "admin";
   phone?: string;
   whatsappNumber?: string;
   companyName?: string;

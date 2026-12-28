@@ -697,7 +697,7 @@ async function run() {
 
     await Setting.findOneAndUpdate(
       { key: "platform_commission_pct" },
-      { $setOnInsert: { key: "platform_commission_pct", value: 15, description: "Commission % retained by PairWork escrow on consultancy bookings" } },
+      { $setOnInsert: { key: "platform_commission_pct", value: 20, description: "Commission % retained by PairWork escrow on consultancy bookings" } },
       { upsert: true }
     );
 
@@ -752,7 +752,7 @@ async function run() {
         baseAmountInr: 4500,
         discountInr: 0,
         amountInr: 4500,
-        commissionPct: 15,
+        commissionPct: 20,
         commissionInr: 675,
         netPayableInr: 3825,
         payeeUserId: userMap.consultant._id,

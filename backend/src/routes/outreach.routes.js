@@ -25,7 +25,7 @@ async function resolveTarget(targetType, targetId) {
     return {
       doc,
       email: doc.workEmail || doc.ownerId?.email,
-      whatsappNumber: doc.ownerId?.whatsappNumber || doc.ownerId?.phone || "",
+      whatsappNumber: doc.whatsappNumber || doc.ownerId?.whatsappNumber || doc.ownerId?.phone || "",
       name: doc.name,
       userId: doc.ownerId?._id || null,
       isVerifiedUser: Boolean(doc.ownerId?.isEmailVerified),

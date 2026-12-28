@@ -121,6 +121,11 @@ export const INDUSTRIES = [
   "HRTech",
   "LegalTech",
   "Travel & Hospitality",
+  "Accounting & CPA",
+  "Tax & Audit Services",
+  "Financial Advisory",
+  "Business Consulting",
+  "Legal & Law Firms",
 ];
 
 export const LOW_CREDIT_THRESHOLD = 20;

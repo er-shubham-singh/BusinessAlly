@@ -13,6 +13,7 @@ export const INDUSTRIES = [
   "PropTech & Real Estate", "DeepTech & Robotics", "Media & Creator Economy",
   "Food & Beverage", "Manufacturing & Industrial", "Cybersecurity",
   "Web3 & Blockchain", "Mobility & EV", "HRTech", "LegalTech", "Travel & Hospitality",
+  "Accounting & CPA", "Tax & Audit Services", "Financial Advisory", "Business Consulting", "Legal & Law Firms",
 ];
 
 export const CONSULTANT_EXPERTISE_FIELDS = [

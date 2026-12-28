@@ -21,15 +21,17 @@ const router = express.Router();
 
 // Helper to decorate businesses with strict contact visibility flags
 async function attachContactFlags(items) {
-  const ownerIds = [...new Set(items.map((b) => String(b.ownerId?._id || b.ownerId)).filter(Boolean))];
-  const owners = await User.find({ _id: { $in: ownerIds } }).select("_id isEmailVerified email name whatsappNumber phone").lean();
+  const ownerIds = [...new Set(items.map((b) => (b.ownerId ? String(b.ownerId?._id || b.ownerId) : "")).filter(Boolean))];
+  const owners = ownerIds.length
+    ? await User.find({ _id: { $in: ownerIds } }).select("_id isEmailVerified email name whatsappNumber phone").lean()
+    : [];
   const ownerMap = new Map(owners.map((u) => [String(u._id), u]));
 
   return items.map((b) => {
-    const owner = ownerMap.get(String(b.ownerId?._id || b.ownerId));
+    const owner = b.ownerId ? ownerMap.get(String(b.ownerId?._id || b.ownerId)) : null;
     const hasEmail = Boolean(b.workEmail || owner?.email);
-    const hasWhatsapp = Boolean(owner?.whatsappNumber || owner?.phone);
-    const canChat = Boolean(owner?.isEmailVerified);
+    const hasWhatsapp = Boolean(b.whatsappNumber || owner?.whatsappNumber || owner?.phone);
+    const canChat = Boolean(owner && owner.isEmailVerified);
     return {
       ...b,
       hasEmail,

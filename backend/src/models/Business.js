@@ -3,7 +3,7 @@ import { LIFECYCLE_STAGES, FUNDING_ROUNDS, BID_TYPES, BID_STATUSES } from "../co
 
 const businessSchema = new mongoose.Schema(
   {
-    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     tagline: { type: String, default: "", trim: true },
@@ -43,7 +43,9 @@ const businessSchema = new mongoose.Schema(
     foundedYear: { type: Number, default: 2024 },
     teamSize: { type: String, default: "2-10" },
     workEmail: { type: String, default: "", lowercase: true, trim: true },
+    whatsappNumber: { type: String, default: "", trim: true },
     website: { type: String, default: "", trim: true },
+    googleMapsUrl: { type: String, default: "", trim: true },
     pitchDeckUrl: { type: String, default: "", trim: true },
     videoUrl: { type: String, default: "", trim: true },
     coverImage: { type: String, default: "", trim: true },

@@ -48,7 +48,7 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
           <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
             {user?.name
               ? `Welcome back, ${user.name}`
-              : "Businesses, Investors, Founders & Consultants"}
+              : "Businesses, Partners, Founders & Consultants"}
           </span>
         </div>
       </div>
@@ -97,7 +97,7 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
             {/* Category Pill */}
             <div className="sm:mt-6">
               <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
-                India&apos;s Business, Investor &amp; Advisory Hub
+                India&apos;s Business, Partner &amp; Advisory Hub
               </span>
             </div>
 
@@ -105,7 +105,7 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
             <h1 className="mt-4 max-w-2xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[42px]">
               One Verified Platform for{" "}
               <span className="text-[#9ee0b5]">
-                Businesses, Investors &amp; Consultants
+                Businesses, Partners &amp; Consultants
               </span>
             </h1>
 
@@ -114,13 +114,13 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
               <li className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
                 <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#9ee0b5]" />
                 <span>
-                  Register any business with products &amp; services, receive verified investor bids, and get instant email &amp; mobile alerts.
+                  Register any business with products &amp; services, showcase your offerings to clients &amp; partners, and get instant email &amp; mobile alerts.
                 </span>
               </li>
               <li className="flex items-start gap-2.5 text-sm leading-6 text-slate-200">
                 <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#9ee0b5]" />
                 <span>
-                  Connect directly with founders, angels, VCs, family offices, RBF lenders, banks/NBFCs &amp; 1-on-1 specialist advisors.
+                  Connect directly with verified business owners, founders, silent &amp; operating partners, and 1-on-1 specialist advisors across every industry.
                 </span>
               </li>
             </ul>
@@ -208,7 +208,7 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
                 href="/businesses"
                 className="inline-flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-950 transition hover:border-[#0a2e24] hover:bg-[#eef1e8]/60 dark:border-slate-700 dark:bg-transparent dark:text-white"
               >
-                Explore Deals
+                Explore Businesses
               </Link>
               <Link
                 href="/submit-startup"

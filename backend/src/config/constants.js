@@ -126,6 +126,23 @@ export const INDUSTRIES = [
   "Financial Advisory",
   "Business Consulting",
   "Legal & Law Firms",
+  "IT & Tech Services",
+  "Telecommunications",
+  "Computer Hardware",
+  "Gaming & Interactive",
+  "Telehealth & Healthcare SaaS",
+  "Mental Health Care",
+  "Wellness & Fitness",
+  "Pharma & Medical Devices",
+  "Real Estate Loans & Mortgages",
+  "Property Management",
+  "Real Estate Development",
+  "Real Estate Investment & REITs",
+  "Construction & Building Materials",
+  "Real Estate Agents & Brokers",
+  "Marketing & Advertising",
+  "Public Relations & Communications",
+  "Market Research",
 ];
 
 export const LOW_CREDIT_THRESHOLD = 20;

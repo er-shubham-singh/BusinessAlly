@@ -184,10 +184,10 @@ function BusinessesContent() {
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0a2e24] dark:text-slate-50">
-            Explore Businesses &amp; Startups
+            Explore Businesses
           </h1>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            {total} verified ventures · Values in ₹ INR
+            {total.toLocaleString("en-IN")} verified businesses &amp; service providers
           </p>
         </div>
         <Link
@@ -424,8 +424,6 @@ function BusinessesContent() {
           >
             <option value="featured">Featured First</option>
             <option value="newest">Newest Listed</option>
-            <option value="valuation_desc">Highest Valuation</option>
-            <option value="revenue_desc">Highest Revenue</option>
             <option value="views">Most Viewed</option>
           </select>
         </div>

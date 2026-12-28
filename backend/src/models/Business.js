@@ -129,6 +129,5 @@ const businessSchema = new mongoose.Schema(
 businessSchema.index({ status: 1, industry: 1, lifecycleStage: 1 });
 businessSchema.index({ status: 1, isFeatured: -1, createdAt: -1 });
 businessSchema.index({ ownerId: 1 });
-businessSchema.index({ name: "text", tagline: "text", shortDescription: "text", description: "text", industry: "text", founderName: "text", tags: "text" });
 
 export const Business = mongoose.model("Business", businessSchema);

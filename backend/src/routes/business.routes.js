@@ -69,6 +69,9 @@ router.get(
     };
 
     const filter = { status: "approved" };
+    if (req.query.featured === "true" || req.query.featured === "1") {
+      filter.isFeatured = true;
+    }
     if (stage) filter.lifecycleStage = stage;
     const selectedCategories = [
       ...new Set([

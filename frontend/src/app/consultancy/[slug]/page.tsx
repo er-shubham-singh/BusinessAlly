@@ -83,6 +83,8 @@ interface ConsultantDetail {
   phone: string;
   whatsapp: string;
   linkedinUrl: string;
+  websiteUrl?: string;
+  portfolioUrl?: string;
   avatarUrl?: string;
   isContactUnlocked: boolean;
   isOwner?: boolean;
@@ -414,6 +416,31 @@ export default function ConsultantDetailPage() {
                     <Clock size={13} /> Replies {consultant.responseTime.toLowerCase()}
                   </span>
                 </div>
+
+                {(consultant.websiteUrl || consultant.portfolioUrl) && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    {consultant.websiteUrl && (
+                      <a
+                        href={/^https?:\/\//i.test(consultant.websiteUrl) ? consultant.websiteUrl : `https://${consultant.websiteUrl}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#c8d4b4] bg-[#eef1e8] px-3.5 text-xs font-semibold text-[#0a2e24] transition hover:bg-[#dce4c9] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-[#dce4c9]"
+                      >
+                        <Globe size={13} /> Website <ExternalLink size={12} />
+                      </a>
+                    )}
+                    {consultant.portfolioUrl && (
+                      <a
+                        href={/^https?:\/\//i.test(consultant.portfolioUrl) ? consultant.portfolioUrl : `https://${consultant.portfolioUrl}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0a2e24] transition hover:border-[#1d5744] hover:bg-[#faf8f4] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        <Link2 size={13} /> Portfolio <ExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
+                )}
 
                 {consultant.consultationModes && consultant.consultationModes.length > 0 && (
                   <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px]">

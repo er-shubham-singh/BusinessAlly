@@ -382,7 +382,7 @@ export function Header() {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Explore businesses, investors, courses..."
+            placeholder="Explore businesses, partners, courses..."
             className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none"
           />
           <button

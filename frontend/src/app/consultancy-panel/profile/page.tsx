@@ -45,6 +45,7 @@ function ProfileInner() {
     city: "",
     languages: "English, Hindi",
     avatarUrl: "",
+    websiteUrl: "",
     portfolioUrl: "",
     skills: "",
     consultationModes: ["Google Meet", "Zoom"],
@@ -86,6 +87,7 @@ function ProfileInner() {
           city: String(p.city || ""),
           languages: Array.isArray(p.languages) ? p.languages.join(", ") : "English, Hindi",
           avatarUrl: String(p.avatarUrl || ""),
+          websiteUrl: String(p.websiteUrl || ""),
           portfolioUrl: String(p.portfolioUrl || ""),
           skills: Array.isArray(p.skills) ? p.skills.join(", ") : "",
           consultationModes:
@@ -270,7 +272,8 @@ function ProfileInner() {
             <label className="text-xs font-semibold">City / Location<input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
             <label className="text-xs font-semibold">Languages<input value={form.languages} onChange={(e) => setForm({ ...form, languages: e.target.value })} className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
             <label className="text-xs font-semibold">Photo URL<input value={form.avatarUrl} onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })} placeholder="https://..." className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
-            <label className="text-xs font-semibold">Portfolio URL<input value={form.portfolioUrl} onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })} placeholder="https://..." className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
+            <label className="text-xs font-semibold">Website URL<input type="url" value={form.websiteUrl} onChange={(e) => setForm({ ...form, websiteUrl: e.target.value })} placeholder="https://yourwebsite.com" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
+            <label className="text-xs font-semibold">Portfolio URL<input type="url" value={form.portfolioUrl} onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })} placeholder="https://portfolio-or-deck-link..." className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
             <label className="text-xs font-semibold sm:col-span-2">Skills (comma separated)<input value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} placeholder="Pitch Decks, Financial Modeling, GTM, Tax" className="mt-1 h-10 w-full rounded-xl border border-slate-200 px-3 text-xs dark:border-slate-700 dark:bg-slate-900" /></label>
             <div className="sm:col-span-2">
               <p className="mb-1.5 text-xs font-semibold">Consultation Modes</p>

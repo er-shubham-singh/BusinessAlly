@@ -65,7 +65,7 @@ export default function HomePage() {
   const [events, setEvents] = useState<EventItem[]>([]);
 
   useEffect(() => {
-    apiFetch<{ items: ProjectCardData[] }>("/businesses?limit=6")
+    apiFetch<{ items: ProjectCardData[] }>("/businesses?featured=true&limit=6")
       .then((d) => setBusinesses(d.items || []))
       .catch(() => {});
     apiFetch<{ items: CourseItem[] }>("/courses?limit=3")
@@ -262,9 +262,6 @@ export default function HomePage() {
               <p className="text-sm font-semibold text-[#124034]">Curated business showcase</p>
               <h2 className="mt-2 text-3xl font-semibold text-slate-950 md:text-4xl">Featured businesses</h2>
             </div>
-            <Link href="/businesses" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-[#0a2e24]">
-              View all <ArrowRight size={16} />
-            </Link>
           </div>
 
           <div className="mt-9 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -289,9 +286,6 @@ export default function HomePage() {
                 <p className="text-sm font-semibold text-[#1d5744]">PairWork Academy</p>
                 <h2 className="mt-2 text-3xl font-semibold text-slate-950 md:text-4xl">Featured courses</h2>
               </div>
-              <Link href="/courses" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-[#0a2e24]">
-                View all <ArrowRight size={16} />
-              </Link>
             </div>
             <div className="mt-9 grid gap-6 md:grid-cols-3">
               {courses.map((course) => (
@@ -328,9 +322,6 @@ export default function HomePage() {
                 <p className="text-sm font-semibold text-[#1d5744]">Workshops, meetups &amp; masterclasses</p>
                 <h2 className="mt-2 text-3xl font-semibold text-slate-950 md:text-4xl">Upcoming events</h2>
               </div>
-              <Link href="/events" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-[#0a2e24]">
-                View all <ArrowRight size={16} />
-              </Link>
             </div>
             <div className="mt-9 grid gap-6 md:grid-cols-3">
               {events.map((ev) => (

@@ -61,6 +61,7 @@ const consultantSchema = new mongoose.Schema(
     certifications: [certificationSchema],
     bio: { type: String, default: "" },
     highlights: { type: String, default: "" },
+    websiteUrl: { type: String, default: "" },
     portfolioUrl: { type: String, default: "" },
     timezone: { type: String, default: "IST (UTC+5:30)" },
     hourlyFeeInr: { type: Number, required: true, default: 2500 },

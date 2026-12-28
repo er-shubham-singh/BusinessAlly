@@ -169,40 +169,12 @@ function ConsultancyContent() {
                 Direct 1-on-1 guidance from startup CAs, ex-VC principals, CTOs, legal counsel, and growth leaders.
                 Every expert&apos;s contact stays privately locked until you book a slot and complete payment.
               </p>
-
-              {/* Micro Trust Stats */}
-              <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 font-semibold text-slate-800 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  {items.length} Verified Experts
-                </span>
-                {uniqueDomainsCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 font-semibold text-slate-700 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                    <Briefcase size={12} className="text-[#1d5744] dark:text-[#9ee0b5]" />
-                    {uniqueDomainsCount} Domains
-                  </span>
-                )}
-                {minFee > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/85 px-3 py-1.5 font-semibold text-slate-700 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                    Starting ₹{minFee.toLocaleString("en-IN")}/hr
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#c8d4b4] bg-[#eef1e8] px-3 py-1.5 font-semibold text-[#0a2e24] dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-[#dce4c9]">
-                  <ShieldCheck size={13} /> Razorpay Protected
-                </span>
-              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href="/consultancy-panel"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-xs font-semibold text-[#0a2e24] transition hover:border-[#1d5744] hover:bg-[#eef1e8] sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              >
-                Consultants Dashboard
-              </Link>
+            <div className="w-full lg:w-auto">
               <Link
                 href="/consultancy/register"
-                className="vuronix-gradient-btn inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-xs font-semibold text-white shadow-md transition hover:-translate-y-0.5 sm:text-sm"
+                className="vuronix-gradient-btn inline-flex h-11 w-full items-center justify-center gap-2 rounded-full px-6 text-xs font-semibold text-white shadow-md transition hover:-translate-y-0.5 sm:text-sm lg:w-auto"
               >
                 <Plus size={16} /> Become a Consultant
               </Link>
@@ -485,33 +457,21 @@ function ConsultancyContent() {
                       </div>
                     </div>
 
-                    {/* Footer: Fee + Outreach + Book CTA */}
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-[#faf8f4] px-3.5 py-2.5 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
-                      <div>
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-lg font-extrabold tracking-tight text-[#0a2e24] tabular-nums dark:text-white">
-                            {formatINR(c.hourlyFeeInr)}
-                          </span>
-                          <span className="text-[11px] font-semibold text-slate-400">/hr</span>
+                    {/* Footer: Row 1 = Fee + Book CTA | Row 2 = WhatsApp / Mail / Chat */}
+                    <div className="space-y-2.5 border-t border-slate-100 bg-[#faf8f4] px-3.5 py-3 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-extrabold tracking-tight text-[#0a2e24] tabular-nums dark:text-white">
+                              {formatINR(c.hourlyFeeInr)}
+                            </span>
+                            <span className="text-[11px] font-semibold text-slate-400">/hr</span>
+                          </div>
+                          <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                            <Clock size={10} /> {c.responseTime || "Within 24 hrs"}
+                          </p>
                         </div>
-                        <p className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                          <Clock size={10} /> {c.responseTime || "Within 24 hrs"}
-                        </p>
-                      </div>
 
-                      <div className="flex items-center gap-1.5">
-                        <OutreachButtons
-                          targetType="consultant"
-                          targetId={c._id}
-                          name={c.name}
-                          hasEmail={c.hasEmail}
-                          hasWhatsapp={c.hasWhatsapp}
-                          canChat={c.canChat}
-                          chatUserId={c.chatUserId}
-                          creditCost={c.creditCost || 5}
-                          creditTier={c.creditTier || "Mid Tier"}
-                          compact
-                        />
                         <Link
                           href={`/consultancy/${c.slug}`}
                           className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
@@ -524,6 +484,26 @@ function ConsultancyContent() {
                           <ArrowRight size={13} />
                         </Link>
                       </div>
+
+                      {(c.hasEmail || c.hasWhatsapp || (c.canChat && c.chatUserId)) && (
+                        <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-800">
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                            Quick Connect
+                          </span>
+                          <OutreachButtons
+                            targetType="consultant"
+                            targetId={c._id}
+                            name={c.name}
+                            hasEmail={c.hasEmail}
+                            hasWhatsapp={c.hasWhatsapp}
+                            canChat={c.canChat}
+                            chatUserId={c.chatUserId}
+                            creditCost={c.creditCost || 5}
+                            creditTier={c.creditTier || "Mid Tier"}
+                            compact
+                          />
+                        </div>
+                      )}
                     </div>
                   </article>
                 </TiltCard3D>

@@ -948,7 +948,7 @@ router.put(
     const allowed = [
       "name", "headline", "expertiseField", "currentRole", "company", "skills", "industriesServed",
       "experienceYears", "education", "educationHistory", "workExperience",
-      "certifications", "bio", "highlights", "portfolioUrl", "timezone",
+      "certifications", "bio", "highlights", "websiteUrl", "portfolioUrl", "timezone",
       "hourlyFeeInr", "minHours", "responseTime", "consultationModes",
       "availability", "email", "phone", "whatsapp", "linkedinUrl", "meetingBaseUrl",
       "avatarUrl", "city", "languages",

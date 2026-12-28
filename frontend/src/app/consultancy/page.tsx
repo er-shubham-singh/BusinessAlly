@@ -348,11 +348,11 @@ function ConsultancyContent() {
                     {/* Top Accent Bar */}
                     <div className={`h-1 w-full bg-gradient-to-r ${avail.bar}`} />
 
-                    <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-1 flex-col p-3.5 sm:p-5">
                       {/* Header: Avatar + Name + Verified + Rating */}
-                      <div className="flex items-start gap-3.5">
+                      <div className="flex items-start gap-3 sm:gap-3.5">
                         <div className="relative shrink-0">
-                          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-[#0a2e24] text-base font-extrabold text-[#dce4c9] shadow-sm">
+                          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-[#0a2e24] text-sm font-extrabold text-[#dce4c9] shadow-sm sm:h-14 sm:w-14 sm:text-base">
                             {c.avatarUrl ? (
                               <img src={c.avatarUrl} alt={c.name} className="h-full w-full object-cover" />
                             ) : (
@@ -361,23 +361,27 @@ function ConsultancyContent() {
                           </div>
                           <span
                             title={c.availability}
-                            className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-[#0e1f19] ${avail.dot}`}
+                            className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white sm:h-3.5 sm:w-3.5 dark:border-[#0e1f19] ${avail.dot}`}
                           />
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <h2 className="truncate text-[16px] font-bold tracking-tight text-slate-950 transition group-hover:text-[#0a2e24] dark:text-white">
+                          <Link
+                            href={`/consultancy/${c.slug}`}
+                            className="group/name inline-flex max-w-full items-center gap-1 rounded-lg bg-[#eef3e8]/70 px-1.5 py-0.5 transition hover:bg-[#dce4c9]"
+                          >
+                            <h2 className="truncate text-sm font-bold tracking-tight text-[#0a2e24] group-hover/name:underline sm:text-[15px] dark:text-white">
                               {c.name}
                             </h2>
-                            <BadgeCheck size={16} className="shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
-                          </div>
-                          <p className="truncate text-xs font-semibold text-[#1d5744] dark:text-[#9ee0b5]">
+                            <BadgeCheck size={14} className="shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
+                            <ArrowRight size={12} className="shrink-0 text-[#1d5744]" />
+                          </Link>
+                          <p className="mt-0.5 truncate text-[11px] font-semibold text-[#1d5744] sm:text-xs dark:text-[#9ee0b5]">
                             {c.expertiseField}
                           </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500 sm:mt-1 sm:text-[11px]">
                             <span className="inline-flex items-center gap-0.5 font-semibold text-amber-600">
-                              <Star size={11} className="fill-amber-500 text-amber-500" />
+                              <Star size={10} className="fill-amber-500 text-amber-500" />
                               {c.rating} ({c.reviewsCount})
                             </span>
                             <span className="font-medium text-slate-700 dark:text-slate-300">
@@ -393,12 +397,12 @@ function ConsultancyContent() {
                       </div>
 
                       {/* Headline */}
-                      <p className="mt-3 line-clamp-2 text-[13px] leading-5 text-slate-700 dark:text-slate-300">
+                      <p className="mt-2 line-clamp-1 text-xs leading-4 text-slate-700 sm:mt-3 sm:line-clamp-2 sm:text-[13px] sm:leading-5 dark:text-slate-300">
                         {c.headline}
                       </p>
 
                       {/* Education / Certs / Slot Status Badges */}
-                      <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
+                      <div className="mt-2 flex flex-wrap gap-1 text-[10px] sm:mt-3 sm:gap-1.5 sm:text-[11px]">
                         {c.education && (
                           <span className="inline-flex max-w-full items-center gap-1 truncate rounded-lg border border-slate-200/80 bg-[#faf8f4] px-2 py-0.5 font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                             <GraduationCap size={12} className="shrink-0 text-[#1d5744]" />
@@ -423,7 +427,7 @@ function ConsultancyContent() {
 
                       {/* Skills Row */}
                       {c.skills?.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5">
+                        <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
                           {c.skills.slice(0, 3).map((skill) => (
                             <span
                               key={skill}
@@ -441,8 +445,8 @@ function ConsultancyContent() {
                       )}
 
                       {/* Frosted Blurred Contact Privacy Strip */}
-                      <div className="relative mt-auto pt-4">
-                        <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-[#faf8f4] px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
+                      <div className="relative mt-auto pt-2.5 sm:pt-4">
+                        <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-[#faf8f4] px-3 py-2 sm:py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
                           {locked ? (
                             <>
                               <div
@@ -482,7 +486,7 @@ function ConsultancyContent() {
                     </div>
 
                     {/* Footer: Fee + Outreach + Book CTA */}
-                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-[#faf8f4] px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+                    <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-[#faf8f4] px-3.5 py-2.5 sm:px-5 sm:py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
                       <div>
                         <div className="flex items-baseline gap-1">
                           <span className="text-lg font-extrabold tracking-tight text-[#0a2e24] tabular-nums dark:text-white">

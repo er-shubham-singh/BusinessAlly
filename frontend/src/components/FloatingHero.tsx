@@ -68,11 +68,11 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
           className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#061f18] via-[#0a2e24]/92 to-[#061f18]/80"
         />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_390px] lg:gap-12 lg:px-8">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-12 md:py-16 lg:grid-cols-[1.25fr_390px] lg:gap-12 lg:px-8">
           {/* Left Hero Column */}
           <div className="min-w-0">
-            {/* Brand Crest Card + Accolade Pills */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Brand Crest Card + Accolade Pills (hidden on mobile) */}
+            <div className="hidden flex-wrap items-center gap-3 sm:flex">
               <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[#0a2e24] shadow-md">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-extrabold text-[#dce4c9]">
                   PW
@@ -94,7 +94,7 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
             </div>
 
             {/* Category Pill */}
-            <div className="mt-6">
+            <div className="sm:mt-6">
               <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
                 India&apos;s Business, Investor &amp; Advisory Hub
               </span>
@@ -220,8 +220,8 @@ export function FloatingHero({ totalLive = 0 }: { totalLive?: number }) {
         </div>
       </div>
 
-      {/* Quick Action Pill Strip */}
-      <div className="border-b border-slate-200 bg-white py-3.5 dark:border-slate-800 dark:bg-[#0b1914]">
+      {/* Quick Action Pill Strip (hidden on mobile) */}
+      <div className="hidden border-b border-slate-200 bg-white py-3.5 sm:block dark:border-slate-800 dark:bg-[#0b1914]">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 sm:px-6 lg:px-8">
           {quickActions.map((action) => (
             <Link

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Briefcase, Clock, Lock, MapPin, Search, Unlock, Wallet, X } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Briefcase, Clock, Lock, MapPin, Search, Unlock, Wallet, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatCompactINR, getInitials } from "@/lib/format";
 import { useUI } from "@/lib/ui-context";
@@ -178,7 +178,7 @@ export default function BusinessPartnersPage() {
                   <article className="card-3d-shell group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d5744] hover:shadow-xl dark:border-slate-800 dark:bg-slate-950">
                     <div>
                       {/* Pine Editorial Card Header */}
-                      <div className="relative bg-gradient-to-br from-[#061f18] via-[#0a2e24] to-[#124034] px-5 pb-4 pt-5 text-white">
+                      <div className="relative bg-gradient-to-br from-[#061f18] via-[#0a2e24] to-[#124034] px-4 pb-3 pt-3.5 text-white sm:px-5 sm:pb-4 sm:pt-5">
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 opacity-15"
@@ -188,10 +188,10 @@ export default function BusinessPartnersPage() {
                           }}
                         />
                         <div className="relative flex items-start justify-between gap-2">
-                          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-[#dce4c9] text-sm font-extrabold text-[#0a2e24] shadow-md">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-[#dce4c9] text-xs font-extrabold text-[#0a2e24] shadow-md sm:h-12 sm:w-12 sm:text-sm">
                             {getInitials(item.name)}
                           </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-[#0a2e24] shadow">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-[#0a2e24] shadow sm:px-2.5 sm:py-1">
                             {unlocked ? (
                               <>
                                 <BadgeCheck className="h-3 w-3 text-[#1d5744]" /> Unlocked
@@ -204,19 +204,26 @@ export default function BusinessPartnersPage() {
                           </span>
                         </div>
 
-                        <div className="relative mt-3.5">
-                          <h2 className="flex items-center gap-1.5 truncate text-base font-bold text-white">
-                            <span className="truncate">{item.name}</span>
-                            {item.isVerified && (
-                              <BadgeCheck className="h-4 w-4 shrink-0 text-[#9ee0b5]" />
-                            )}
-                          </h2>
-                          <p className="mt-0.5 line-clamp-1 text-xs text-[#dce4c9]/90">
+                        <div className="relative mt-2.5 sm:mt-3.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpen(item)}
+                            className="group/name inline-flex max-w-full items-center gap-1 rounded-lg bg-white/10 px-2 py-0.5 text-left transition hover:bg-white/20"
+                          >
+                            <h2 className="flex items-center gap-1 truncate text-sm font-bold text-white group-hover/name:underline sm:text-base">
+                              <span className="truncate">{item.name}</span>
+                              {item.isVerified && (
+                                <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#9ee0b5] sm:h-4 sm:w-4" />
+                              )}
+                            </h2>
+                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#9ee0b5]" />
+                          </button>
+                          <p className="mt-0.5 line-clamp-1 text-[11px] text-[#dce4c9]/90 sm:text-xs">
                             {item.headline}
                           </p>
                         </div>
 
-                        <div className="relative mt-3 flex flex-wrap items-center gap-2 text-[10px] font-medium text-[#dce4c9]/85">
+                        <div className="relative mt-2 flex flex-wrap items-center gap-2 text-[10px] font-medium text-[#dce4c9]/85 sm:mt-3">
                           <span className="inline-flex items-center gap-1">
                             <MapPin className="h-3 w-3 text-[#9ee0b5]" /> {item.city}
                           </span>
@@ -228,15 +235,15 @@ export default function BusinessPartnersPage() {
                       </div>
 
                       {/* Card Body */}
-                      <div className="px-5 pt-4">
-                        <p className="line-clamp-2 min-h-[34px] text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      <div className="px-4 pt-3 sm:px-5 sm:pt-4">
+                        <p className="line-clamp-1 text-xs leading-relaxed text-slate-600 sm:line-clamp-2 sm:min-h-[34px] dark:text-slate-300">
                           {item.ideaSummary || item.bio || "Open to discussing partnerships and business collaborations."}
                         </p>
 
                         {/* Clean 2-Column Highlight Metrics */}
-                        <div className="mt-3.5 grid grid-cols-2 gap-2 rounded-xl border border-[#e3e8d9] bg-[#faf8f4] p-3 text-xs dark:border-slate-800 dark:bg-slate-900">
+                        <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-xl border border-[#e3e8d9] bg-[#faf8f4] p-2 text-[11px] sm:mt-3.5 sm:p-3 sm:text-xs dark:border-slate-800 dark:bg-slate-900">
                           <div>
-                            <span className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                            <span className="flex items-center gap-1 text-[9px] font-medium text-slate-500 sm:text-[10px]">
                               <Wallet className="h-3 w-3 text-[#1d5744]" /> Budget
                             </span>
                             <p className="mt-0.5 font-bold text-[#0a2e24] dark:text-white">
@@ -246,7 +253,7 @@ export default function BusinessPartnersPage() {
                             </p>
                           </div>
                           <div className="border-l border-slate-200/80 pl-3 dark:border-slate-700">
-                            <span className="block text-[10px] font-medium text-slate-500">Experience</span>
+                            <span className="block text-[9px] font-medium text-slate-500 sm:text-[10px]">Experience</span>
                             <p className="mt-0.5 font-bold text-[#1d5744] dark:text-[#9ee0b5]">
                               {item.experienceYears > 0 ? `${item.experienceYears}+ Years` : "Active"}
                             </p>
@@ -254,14 +261,14 @@ export default function BusinessPartnersPage() {
                         </div>
 
                         {/* Chips: Partner Type + Industries / Skills */}
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${meta.badge}`}>
+                        <div className="mt-2.5 flex flex-wrap gap-1 sm:mt-3 sm:gap-1.5">
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold sm:px-2.5 ${meta.badge}`}>
                             {meta.label}
                           </span>
-                          {tags.map((tag) => (
+                          {tags.slice(0, 2).map((tag) => (
                             <span
                               key={tag}
-                              className="rounded-full border border-[#d7dec9] bg-[#eef3e8] px-2.5 py-0.5 text-[10px] font-semibold text-[#0a2e24] dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
+                              className="rounded-full border border-[#d7dec9] bg-[#eef3e8] px-2 py-0.5 text-[10px] font-semibold text-[#0a2e24] sm:px-2.5 dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-300"
                             >
                               {tag}
                             </span>
@@ -271,7 +278,7 @@ export default function BusinessPartnersPage() {
                     </div>
 
                     {/* Footer Action Bar */}
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 px-5 pb-4 pt-3.5 dark:border-slate-800">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 px-4 pb-3 pt-2.5 sm:mt-4 sm:px-5 sm:pb-4 sm:pt-3.5 dark:border-slate-800">
                       <OutreachButtons
                         targetType="partner"
                         targetId={item._id}

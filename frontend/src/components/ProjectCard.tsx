@@ -67,7 +67,7 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
     <TiltCard3D className="h-full">
       <article className="card-3d-shell group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-[#1d5744] hover:shadow-xl">
         <div>
-          <div className="relative flex h-48 w-full items-center justify-center overflow-hidden rounded-none bg-[#eef1e8]">
+          <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-none bg-[#eef1e8] sm:h-48">
             {project.coverImage ? (
               <img
                 src={project.coverImage}
@@ -75,64 +75,69 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
                 className="h-full w-full rounded-none object-cover transition duration-700 group-hover:scale-105"
               />
             ) : (
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0a2e24] text-lg font-bold text-[#dce4c9]">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0a2e24] text-base font-bold text-[#dce4c9] sm:h-14 sm:w-14 sm:text-lg">
                 {project.name?.charAt(0)}
               </span>
             )}
 
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#1d5744] shadow">
+            <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#1d5744] shadow sm:right-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
               {unlocked ? (
                 <>
-                  <BadgeCheck size={13} /> Unlocked
+                  <BadgeCheck size={12} /> Unlocked
                 </>
               ) : (
                 <>
-                  <Lock size={11} className="text-amber-600" /> {cost} cr to Unlock
+                  <Lock size={10} className="text-amber-600" /> {cost} cr to Unlock
                 </>
               )}
             </span>
 
-            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#0a2e24] shadow-sm">
-                {offeringLabel === "Services" ? <Wrench size={11} /> : <Package size={11} />}
+            <div className="absolute bottom-2 left-2.5 right-2.5 flex items-center justify-between gap-2 sm:bottom-3 sm:left-3 sm:right-3">
+              <span className="inline-flex items-center gap-1 rounded-full border border-white/60 bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-[#0a2e24] shadow-sm sm:px-2.5 sm:text-[11px]">
+                {offeringLabel === "Services" ? <Wrench size={10} /> : <Package size={10} />}
                 {offeringLabel}
               </span>
               {project.city && (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#1d5744] shadow-sm">
+                <span className="rounded-full border border-emerald-200 bg-emerald-50/95 px-2 py-0.5 text-[10px] font-semibold text-[#1d5744] shadow-sm sm:px-2.5 sm:text-[11px]">
                   {project.city}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="px-5 pt-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Link href={`/businesses/${project.slug}`} onClick={openDetails}>
-                  <h3 className="truncate text-lg font-semibold text-slate-950 transition group-hover:text-[#0a2e24]">
+          <div className="px-3.5 pt-2.5 sm:px-5 sm:pt-4">
+            <div className="flex items-start justify-between gap-2 sm:gap-3">
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/businesses/${project.slug}`}
+                  onClick={openDetails}
+                  className="group/name inline-flex max-w-full items-center gap-1 rounded-lg bg-[#eef3e8]/70 px-2 py-1 text-left transition hover:bg-[#dce4c9] dark:bg-white/10 dark:hover:bg-white/20"
+                >
+                  <h3 className="truncate text-sm font-bold text-[#0a2e24] group-hover/name:underline sm:text-base dark:text-white">
                     {project.name}
                   </h3>
+                  <ArrowUpRight size={13} className="shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
                 </Link>
-                <p className="text-xs font-medium text-slate-500">
+                <p className="mt-0.5 text-[11px] font-medium text-slate-500 sm:text-xs">
                   {project.industry || "Business"}
                 </p>
               </div>
               {project.lifecycleStage && (
-                <span className="shrink-0 rounded-xl bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-[#1d5744]">
+                <span className="shrink-0 rounded-xl bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#1d5744] sm:px-2.5 sm:py-1 sm:text-[11px]">
                   {project.lifecycleStage}
                 </span>
               )}
             </div>
 
             {project.tagline && (
-              <p className="mt-2.5 line-clamp-2 min-h-10 text-sm leading-5 text-slate-600">
+              <p className="mt-1.5 line-clamp-1 text-xs leading-4 text-slate-600 sm:mt-2.5 sm:line-clamp-2 sm:min-h-10 sm:text-sm sm:leading-5">
                 {project.tagline}
               </p>
             )}
 
             {/* Products / Services highlights */}
             {highlights.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-2 hidden flex-wrap gap-1.5 sm:mt-3 sm:flex">
                 {highlights.map((h) => (
                   <span key={h} className="rounded-full border border-slate-200 bg-[#faf8f4] px-2.5 py-0.5 text-[10px] font-semibold text-[#0a2e24]">
                     {h}
@@ -141,20 +146,20 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
               </div>
             )}
 
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 p-3 text-xs">
+            <div className="mt-2.5 grid grid-cols-2 gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-2 text-[11px] sm:mt-4 sm:rounded-2xl sm:p-3 sm:text-xs">
               <div>
-                <span className="block text-[10px] font-medium text-slate-500">Products Listed</span>
+                <span className="block text-[9px] font-medium text-slate-500 sm:text-[10px]">Products Listed</span>
                 <span className="font-bold text-slate-900">{prodCount}</span>
               </div>
               <div>
-                <span className="block text-[10px] font-medium text-slate-500">Services Listed</span>
+                <span className="block text-[9px] font-medium text-slate-500 sm:text-[10px]">Services Listed</span>
                 <span className="font-bold text-[#1d5744]">{svcCount}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 px-5 pb-4 pt-3.5">
+        <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 px-3.5 pb-3 pt-2.5 sm:mt-4 sm:px-5 sm:pb-4 sm:pt-3.5">
           <div className="flex items-center gap-1.5">
             <OutreachButtons
               targetType="business"

@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search, MapPin, Building2, Lock, Unlock, X } from "lucide-react";
+import { ArrowUpRight, Search, MapPin, Building2, Lock, Unlock, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { INDUSTRIES } from "@/lib/constants";
 import { getInitials } from "@/lib/format";
@@ -155,20 +155,39 @@ function FoundersContent() {
             const unlocked = isProfileUnlocked("founder", f._id);
             const cost = f.creditCost || 2;
             return (
-              <div key={f._id} className="ba-card flex flex-col p-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-bold text-[#dce4c9]">
+              <div key={f._id} className="ba-card flex flex-col p-3 sm:p-4">
+                <div className="flex items-start gap-2.5 sm:gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0a2e24] text-[11px] font-bold text-[#dce4c9] sm:h-11 sm:w-11 sm:text-xs">
                     {getInitials(f.name)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-sm font-bold text-[#0a2e24] dark:text-slate-50">{f.name}</h2>
-                    <p className="truncate text-xs text-slate-600 dark:text-slate-400">{f.roleTitle}</p>
-                    <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-medium text-[#1d5744] dark:text-emerald-400">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        unlocked
+                          ? setViewedFounder(f)
+                          : openUnlockModal({
+                              targetType: "founder",
+                              targetId: f._id,
+                              name: f.name,
+                              subtitle: `${f.roleTitle} · ${f.company}`,
+                              creditCost: cost,
+                              creditTier: f.creditTier,
+                              onUnlocked: () => setViewedFounder(f),
+                            })
+                      }
+                      className="group/name inline-flex max-w-full items-center gap-1 rounded-md bg-[#eef3e8]/70 px-1.5 py-0.5 text-left hover:bg-[#dce4c9]"
+                    >
+                      <h2 className="truncate text-xs font-bold text-[#0a2e24] group-hover/name:underline sm:text-sm dark:text-slate-50">{f.name}</h2>
+                      <ArrowUpRight className="h-3 w-3 shrink-0 text-[#1d5744]" />
+                    </button>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-600 sm:text-xs dark:text-slate-400">{f.roleTitle}</p>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-medium text-[#1d5744] sm:text-xs dark:text-emerald-400">
                       <Building2 className="h-3 w-3 shrink-0" /> {f.company}
                     </p>
                   </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+                <div className="mt-2 flex flex-wrap gap-1 text-[10px] font-semibold sm:mt-3 sm:gap-1.5">
                   <span className="rounded bg-[#eef3e8] px-2 py-0.5 text-[#0a2e24] dark:bg-amber-950/60 dark:text-amber-300">
                     {f.badge || f.cohort}
                   </span>
@@ -176,10 +195,10 @@ function FoundersContent() {
                     {f.industry}
                   </span>
                 </div>
-                <p className={`mt-2.5 line-clamp-2 text-xs text-slate-600 dark:text-slate-400 ${!unlocked ? "select-none blur-[3px]" : ""}`}>
+                <p className={`mt-2 line-clamp-1 text-xs text-slate-600 sm:mt-2.5 sm:line-clamp-2 dark:text-slate-400 ${!unlocked ? "select-none blur-[3px]" : ""}`}>
                   {f.bio}
                 </p>
-                <div className="mt-auto mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 sm:mt-4 sm:pt-3 dark:border-slate-800">
                   <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
                     <MapPin className="h-3 w-3" /> {f.city}
                   </span>

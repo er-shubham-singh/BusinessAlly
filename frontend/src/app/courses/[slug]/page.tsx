@@ -228,7 +228,7 @@ export default function CourseDetailPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#faf8f4] dark:bg-[#081410]">
+    <div className="min-h-screen overflow-x-hidden bg-[#faf8f4] dark:bg-[#081410]">
       {/* Clean Breadcrumb Bar */}
       <div className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0b1914]">
         <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto px-4 py-2.5 text-xs text-slate-500 sm:px-6 lg:px-8">
@@ -273,8 +273,8 @@ export default function CourseDetailPage() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1.25fr_390px] lg:gap-12 lg:px-8">
           {/* Left Hero Identity */}
           <div className="min-w-0">
-            {/* Brand Crest + Accolade Badges */}
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Brand Crest + Accolade Badges (hidden on mobile) */}
+            <div className="hidden flex-wrap items-center gap-3 sm:flex">
               <div className="inline-flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[#0a2e24] shadow-md">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0a2e24] text-xs font-extrabold text-[#dce4c9]">
                   PW
@@ -295,15 +295,15 @@ export default function CourseDetailPage() {
               </span>
             </div>
 
-            {/* Category Pill */}
-            <div className="mt-6">
+            {/* Category Pill (hidden on mobile) */}
+            <div className="mt-6 hidden sm:block">
               <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold text-white backdrop-blur-xs">
                 {course.category} · {course.level} Track
               </span>
             </div>
 
             {/* Two-Tone Hero Headline */}
-            <h1 className="mt-4 max-w-2xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[42px]">
+            <h1 className="max-w-2xl text-3xl font-bold leading-[1.15] tracking-tight text-white sm:mt-4 sm:text-4xl lg:text-[42px]">
               {headlineLead}
               {headlineAccent && (
                 <>
@@ -495,11 +495,11 @@ export default function CourseDetailPage() {
           )}
         </div>
 
-        <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-6">
+        <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-6">
             {/* What You'll Learn */}
             {course.whatYouWillLearn?.length > 0 && (
-              <div className="ba-card p-6 shadow-xs sm:p-7">
+              <div className="ba-card p-4 shadow-xs sm:p-7">
                 <h3 className="flex items-center gap-2 text-base font-bold text-[#0a2e24] dark:text-slate-50">
                   <Sparkles size={17} className="text-[#1d5744]" /> What You&apos;ll Learn
                 </h3>
@@ -518,12 +518,12 @@ export default function CourseDetailPage() {
             )}
 
             {/* Expandable Course Curriculum Accordion */}
-            <div className="ba-card overflow-hidden shadow-xs">
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+            <div className="ba-card min-w-0 overflow-hidden shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-slate-800">
                 <h3 className="flex items-center gap-2 text-base font-bold text-[#0a2e24] dark:text-slate-50">
-                  <BookOpen size={17} className="text-[#1d5744]" /> Course Curriculum
+                  <BookOpen size={17} className="shrink-0 text-[#1d5744]" /> Course Curriculum
                 </h3>
-                <span className="rounded-full bg-[#eef1e8] px-3 py-1 text-[11px] font-semibold text-[#0a2e24]">
+                <span className="shrink-0 rounded-full bg-[#eef1e8] px-3 py-1 text-[11px] font-semibold text-[#0a2e24]">
                   {course.sections?.length || 0} Modules · {totalLectures} Lessons
                 </span>
               </div>
@@ -532,17 +532,17 @@ export default function CourseDetailPage() {
                 {course.sections?.map((sec, idx) => {
                   const isOpen = openModule === idx;
                   return (
-                    <div key={sec._id}>
+                    <div key={sec._id} className="min-w-0">
                       <button
                         type="button"
                         onClick={() => setOpenModule(isOpen ? -1 : idx)}
-                        className="flex w-full items-center justify-between gap-3 bg-white px-6 py-4 text-left transition hover:bg-[#faf8f4] dark:bg-transparent dark:hover:bg-white/[0.03]"
+                        className="flex w-full items-center justify-between gap-3 bg-white px-4 py-3.5 text-left transition hover:bg-[#faf8f4] sm:px-6 sm:py-4 dark:bg-transparent dark:hover:bg-white/[0.03]"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <p className="text-[11px] font-bold uppercase tracking-wider text-[#1d5744] dark:text-[#9ee0b5]">
                             Module {idx + 1}
                           </p>
-                          <p className="mt-0.5 text-sm font-bold text-slate-950 dark:text-white">
+                          <p className="mt-0.5 break-words text-sm font-bold text-slate-950 dark:text-white">
                             {sec.title}
                           </p>
                         </div>
@@ -562,30 +562,32 @@ export default function CourseDetailPage() {
                             return (
                               <div
                                 key={lec._id}
-                                className="flex items-center justify-between gap-3 px-6 py-3 text-xs"
+                                className="flex flex-col gap-1.5 px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6"
                               >
-                                <span className="flex min-w-0 items-center gap-2.5 text-slate-700 dark:text-slate-200">
+                                <div className="flex min-w-0 items-start gap-2.5 text-slate-700 sm:items-center dark:text-slate-200">
                                   {canWatch ? (
-                                    <PlayCircle className="h-4 w-4 shrink-0 text-[#1d5744] dark:text-[#9ee0b5]" />
+                                    <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#1d5744] sm:mt-0 dark:text-[#9ee0b5]" />
                                   ) : (
-                                    <Lock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 sm:mt-0" />
                                   )}
-                                  <span className="truncate">{lec.title}</span>
+                                  <span className="min-w-0 break-words font-medium sm:truncate">{lec.title}</span>
+                                </div>
+                                <div className="flex shrink-0 items-center justify-between gap-2 pl-6 sm:justify-end sm:pl-0">
                                   {lec.isFreePreview && lec.videoUrl ? (
                                     <button
                                       type="button"
                                       onClick={() => setPreviewLecture({ title: lec.title, videoUrl: lec.videoUrl || "" })}
-                                      className="shrink-0 rounded-full bg-[#e9eee0] px-2 py-0.5 text-[10px] font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
+                                      className="shrink-0 rounded-full bg-[#e9eee0] px-2.5 py-0.5 text-[10px] font-bold text-[#0a2e24] hover:bg-[#dce4c9]"
                                     >
                                       ▶ Free Preview
                                     </button>
                                   ) : !isEnrolled ? (
-                                    <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                    <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
                                       Locked
                                     </span>
                                   ) : null}
-                                </span>
-                                <span className="shrink-0 text-slate-500 tabular-nums">{lec.durationMinutes}m</span>
+                                  <span className="shrink-0 text-[11px] font-medium text-slate-500 tabular-nums">{lec.durationMinutes}m</span>
+                                </div>
                               </div>
                             );
                           })}
@@ -599,7 +601,7 @@ export default function CourseDetailPage() {
           </div>
 
           {/* Right Instructor & Quick Guidance Column */}
-          <aside className="space-y-5">
+          <aside className="min-w-0 space-y-5">
             <div className="ba-card p-6 shadow-xs">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#1d5744] dark:text-[#9ee0b5]">
                 Program Instructor

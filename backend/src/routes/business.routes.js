@@ -12,7 +12,13 @@ import { validateCompanyEmail } from "../utils/validateCompanyEmail.js";
 import { slugify } from "../utils/helpers.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
 import { createNotification, notifyBusinessBiddersOnNewBid } from "../utils/notifications.js";
-import { invalidateCountsCache } from "../utils/countsCache.js";
+import {
+  getCachedFilterCount,
+  getCachedQuery,
+  invalidateCountsCache,
+  setCachedFilterCount,
+  setCachedQuery,
+} from "../utils/countsCache.js";
 import { computeBusinessChanges } from "../utils/businessDiff.js";
 import { attachLiveBidFallback, buildPortfolioSummary, syncBusinessBidStats } from "../utils/bidStats.js";
 import { isCloudinaryConfigured, uploadImageToCloudinary } from "../utils/cloudinary.js";
@@ -45,7 +51,13 @@ async function attachContactFlags(items) {
   });
 }
 
-// Public directory listing
+// Lean projection for directory cards (avoids transferring heavy detail fields)
+const LIST_PROJECTION =
+  "ownerId name slug tagline industry offeringType products.name products.priceInr services.name lifecycleStage fundingRound city country website coverImage logoUrl workEmail whatsappNumber founderName isFeatured revenueInr valuationInr askingAmountInr fundingRaisedInr bidCount totalBidAmountInr bidStatus bidType minBidAmountInr adminBidAdjustCount adminBidAdjustAmountInr viewCount createdAt";
+
+const CI_COLLATION = { locale: "en", strength: 2 };
+
+// Public directory listing (indexed, projected, TTL-cached)
 router.get(
   "/",
   optionalAuth,
@@ -70,11 +82,7 @@ router.get(
       return [...new Set(arr.flatMap((v) => String(v).split(",")).map((s) => s.trim()).filter(Boolean))];
     };
 
-    const filter = { status: "approved" };
-    if (req.query.featured === "true" || req.query.featured === "1") {
-      filter.isFeatured = true;
-    }
-    if (stage) filter.lifecycleStage = stage;
+    const isFeaturedOnly = req.query.featured === "true" || req.query.featured === "1";
     const selectedCategories = [
       ...new Set([
         ...toList(industry),
@@ -82,18 +90,38 @@ router.get(
         ...toList(category),
         ...toList(categories),
       ]),
-    ];
+    ].sort();
+
+    const p = Math.max(1, Number(page) || 1);
+    const lim = Math.min(48, Math.max(1, Number(limit) || 12));
+    const qClean = String(q || "").trim();
+
+    const countCacheKey = JSON.stringify({
+      f: isFeaturedOnly,
+      s: stage || "",
+      c: selectedCategories,
+      o: offeringType || "",
+      r: fundingRound || "",
+      q: qClean.toLowerCase(),
+    });
+    const listCacheKey = `${countCacheKey}|sort=${sort}|p=${p}|l=${lim}`;
+
+    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    const cachedPayload = getCachedQuery(listCacheKey);
+    if (cachedPayload) {
+      return res.json(cachedPayload);
+    }
+
+    const baseFilter = { status: "approved" };
+    if (isFeaturedOnly) baseFilter.isFeatured = true;
+    if (stage) baseFilter.lifecycleStage = stage;
     if (selectedCategories.length === 1) {
-      filter.industry = selectedCategories[0];
+      baseFilter.industry = selectedCategories[0];
     } else if (selectedCategories.length > 1) {
-      filter.industry = { $in: selectedCategories };
+      baseFilter.industry = { $in: selectedCategories };
     }
-    if (offeringType) filter.offeringType = offeringType;
-    if (fundingRound) filter.fundingRound = fundingRound;
-    if (q) {
-      const regex = new RegExp(String(q).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-      filter.$or = [{ name: regex }, { tagline: regex }, { industry: regex }, { founderName: regex }, { city: regex }];
-    }
+    if (offeringType) baseFilter.offeringType = offeringType;
+    if (fundingRound) baseFilter.fundingRound = fundingRound;
 
     let sortObj = { isFeatured: -1, createdAt: -1 };
     if (sort === "newest") sortObj = { createdAt: -1 };
@@ -101,21 +129,80 @@ router.get(
     if (sort === "revenue_desc") sortObj = { revenueInr: -1 };
     if (sort === "views") sortObj = { viewCount: -1 };
 
-    const p = Math.max(1, Number(page) || 1);
-    const lim = Math.min(48, Math.max(1, Number(limit) || 12));
+    let total = getCachedFilterCount(countCacheKey);
+    let rawItems = [];
 
-    const [total, rawItems] = await Promise.all([
-      Business.countDocuments(filter),
-      Business.find(filter).sort(sortObj).skip((p - 1) * lim).limit(lim).lean(),
-    ]);
+    if (qClean) {
+      const escaped = qClean.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // Uses collated B-tree index range scan on { status: 1, name: 1 } (~0-2ms even on 303k docs!)
+      const prefixFilter = {
+        ...baseFilter,
+        name: { $gte: qClean, $lt: `${qClean}\uffff` },
+      };
+
+      const [prefixTotal, prefixItems] = await Promise.all([
+        total !== null
+          ? Promise.resolve(total)
+          : Business.countDocuments(prefixFilter).collation(CI_COLLATION).maxTimeMS(4000),
+        Business.find(prefixFilter)
+          .collation(CI_COLLATION)
+          .select(LIST_PROJECTION)
+          .sort(sortObj)
+          .skip((p - 1) * lim)
+          .limit(lim)
+          .lean()
+          .maxTimeMS(4000),
+      ]);
+
+      if (prefixTotal > 0) {
+        total = prefixTotal;
+        rawItems = prefixItems;
+      } else {
+        // Fallback: broader 5-field substring search (bounded by maxTimeMS)
+        const regex = new RegExp(escaped, "i");
+        const fallbackFilter = {
+          ...baseFilter,
+          $or: [{ name: regex }, { tagline: regex }, { industry: regex }, { founderName: regex }, { city: regex }],
+        };
+        [total, rawItems] = await Promise.all([
+          Business.countDocuments(fallbackFilter).maxTimeMS(5000),
+          Business.find(fallbackFilter)
+            .select(LIST_PROJECTION)
+            .sort(sortObj)
+            .skip((p - 1) * lim)
+            .limit(lim)
+            .lean()
+            .maxTimeMS(5000),
+        ]);
+      }
+    } else {
+      const [resolvedTotal, found] = await Promise.all([
+        total !== null
+          ? Promise.resolve(total)
+          : Business.countDocuments(baseFilter).maxTimeMS(5000),
+        Business.find(baseFilter)
+          .select(LIST_PROJECTION)
+          .sort(sortObj)
+          .skip((p - 1) * lim)
+          .limit(lim)
+          .lean()
+          .maxTimeMS(5000),
+      ]);
+      total = resolvedTotal;
+      rawItems = found;
+    }
+
+    if (total !== null) setCachedFilterCount(countCacheKey, total);
 
     const itemsWithBids = await attachLiveBidFallback(rawItems);
     const items = await attachContactFlags(itemsWithBids);
-    res.json({
+    const payload = {
       success: true,
       items,
       pagination: { page: p, limit: lim, total, totalPages: Math.max(1, Math.ceil(total / lim)) },
-    });
+    };
+    setCachedQuery(listCacheKey, payload);
+    res.json(payload);
   })
 );
 

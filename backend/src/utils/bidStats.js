@@ -3,6 +3,25 @@ import { Business } from "../models/Business.js";
 
 const INACTIVE_STATUSES = ["declined", "withdrawn"];
 
+let cachedHasActiveBids = null;
+let hasBidsCheckedAt = 0;
+const BIDS_CHECK_TTL_MS = 60 * 1000;
+
+async function hasAnyActiveBids() {
+  if (cachedHasActiveBids !== null && Date.now() < hasBidsCheckedAt) {
+    return cachedHasActiveBids;
+  }
+  const one = await Bid.findOne({ status: { $nin: INACTIVE_STATUSES } }).select("_id").lean();
+  cachedHasActiveBids = Boolean(one);
+  hasBidsCheckedAt = Date.now() + BIDS_CHECK_TTL_MS;
+  return cachedHasActiveBids;
+}
+
+export function resetActiveBidsCache() {
+  cachedHasActiveBids = null;
+  hasBidsCheckedAt = 0;
+}
+
 /**
  * Recomputes a business's live bid count and total bid volume from active
  * Bid records, combined with any admin-entered base/external figures.
@@ -55,17 +74,20 @@ export async function syncBusinessBidStats(businessId) {
 
 export async function attachLiveBidFallback(items) {
   if (!Array.isArray(items) || items.length === 0) return items;
-  const ids = items.map((b) => b._id);
-  const aggs = await Bid.aggregate([
-    { $match: { businessId: { $in: ids }, status: { $nin: INACTIVE_STATUSES } } },
-    {
-      $group: {
-        _id: "$businessId",
-        liveBidCount: { $sum: 1 },
-        liveBidAmountInr: { $sum: "$amountInr" },
-      },
-    },
-  ]);
+  const activeBidsExist = await hasAnyActiveBids();
+  const ids = activeBidsExist ? items.map((b) => b._id) : [];
+  const aggs = ids.length
+    ? await Bid.aggregate([
+        { $match: { businessId: { $in: ids }, status: { $nin: INACTIVE_STATUSES } } },
+        {
+          $group: {
+            _id: "$businessId",
+            liveBidCount: { $sum: 1 },
+            liveBidAmountInr: { $sum: "$amountInr" },
+          },
+        },
+      ])
+    : [];
   const map = new Map(aggs.map((a) => [String(a._id), a]));
 
   return items.map((doc) => {

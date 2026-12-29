@@ -24,6 +24,7 @@ router.get(
   "/public-counts",
   asyncHandler(async (req, res) => {
     const cached = getCachedCounts();
+    res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
     if (cached) return res.json({ success: true, cached: true, counts: cached });
 
     const [businesses, investors, consultants, founders, cofounders, partners, courses, events, blogs] =

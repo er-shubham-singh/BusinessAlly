@@ -1,4 +1,5 @@
 import http from "http";
+import zlib from "zlib";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -53,6 +54,28 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+// Zero-dependency gzip compression for JSON API responses > 1 KB (~70-80% smaller payloads)
+app.use((req, res, next) => {
+  const accept = String(req.headers["accept-encoding"] || "");
+  if (!accept.includes("gzip")) return next();
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    const jsonStr = JSON.stringify(body);
+    if (typeof jsonStr !== "string" || jsonStr.length < 1024) return origJson(body);
+    const buf = Buffer.from(jsonStr);
+    zlib.gzip(buf, (err, compressed) => {
+      if (err || res.headersSent) return origJson(body);
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Content-Encoding", "gzip");
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Content-Length", compressed.length);
+      res.end(compressed);
+    });
+    return res;
+  };
+  next();
+});
 
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 

@@ -70,7 +70,7 @@ const businessSchema = new mongoose.Schema(
     askingAmountInr: { type: Number, default: 0 },
     fundingRaisedInr: { type: Number, default: 0, min: 0 },
     minBidAmountInr: { type: Number, default: 10000, min: 0 },
-    bidStatus: { type: String, enum: BID_STATUSES, default: "open", index: true },
+    bidStatus: { type: String, enum: BID_STATUSES, default: "open" },
     bidType: { type: String, enum: BID_TYPES, default: "Equity" },
     bidCount: { type: Number, default: 0, min: 0 },
     totalBidAmountInr: { type: Number, default: 0, min: 0 },
@@ -126,8 +126,16 @@ const businessSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+businessSchema.index({ status: 1, industry: 1, isFeatured: -1, createdAt: -1 });
 businessSchema.index({ status: 1, industry: 1, lifecycleStage: 1 });
 businessSchema.index({ status: 1, isFeatured: -1, createdAt: -1 });
+businessSchema.index({ status: 1, createdAt: -1 });
+businessSchema.index({ status: 1, viewCount: -1 });
+businessSchema.index({ status: 1, revenueInr: -1 });
+businessSchema.index({ status: 1, valuationInr: -1 });
+businessSchema.index({ status: 1, name: 1 }, { collation: { locale: "en", strength: 2 } });
+businessSchema.index({ updatedAt: -1, createdAt: -1 });
+businessSchema.index({ hasPendingEdit: 1 }, { partialFilterExpression: { hasPendingEdit: true } });
 businessSchema.index({ ownerId: 1 });
 
 export const Business = mongoose.model("Business", businessSchema);

@@ -302,10 +302,12 @@ router.get(
       filter.$or = [{ name: regex }, { industry: regex }, { city: regex }, { founderName: regex }, { workEmail: regex }];
     }
     const items = await Business.find(filter)
+      .select("ownerId name slug industry city country lifecycleStage fundingRound status reviewStatus isFeatured hasPendingEdit workEmail whatsappNumber founderName revenueInr valuationInr viewCount originType cohort createdAt updatedAt")
       .populate("ownerId", "name email companyName")
       .sort({ updatedAt: -1, createdAt: -1 })
       .limit(200)
-      .lean();
+      .lean()
+      .maxTimeMS(5000);
     res.json({ success: true, items });
   })
 );

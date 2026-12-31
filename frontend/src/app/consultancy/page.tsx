@@ -196,6 +196,31 @@ function ConsultancyContent() {
             </div>
           </div>
         </div>
+
+        {/* Infinite Right-to-Left Trust Marquee Ticker */}
+        <div className="marquee-mask relative overflow-hidden border-t border-slate-200/70 bg-[#faf8f4]/80 py-2.5 dark:border-slate-800 dark:bg-[#081511]/80">
+          <div className="marquee-track items-center gap-4 text-xs font-semibold text-[#0a2e24] dark:text-[#dce4c9]">
+            {[...Array(2)].flatMap((_, dup) =>
+              [
+                { icon: ShieldCheck, label: "Admin-Verified Experts" },
+                { icon: Lock, label: "Direct Contact Privately Locked" },
+                { icon: Clock, label: "Instant 1:1 Slot Booking" },
+                { icon: BadgeCheck, label: "Razorpay Protected Payments" },
+              ].map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <span
+                    key={`${dup}-${idx}`}
+                    className="mx-2 inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#dce4c9] bg-white px-3.5 py-1 shadow-xs dark:border-emerald-900/50 dark:bg-[#0e1f19]"
+                  >
+                    <Icon size={13} className="text-[#1d5744] dark:text-[#9ee0b5]" />
+                    {item.label}
+                  </span>
+                );
+              })
+            )}
+          </div>
+        </div>
       </section>
 
       <section className="mx-auto max-w-7xl space-y-6 px-5 py-8 md:px-8">

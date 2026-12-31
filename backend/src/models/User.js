@@ -22,8 +22,9 @@ const userSchema = new mongoose.Schema(
     isEmailVerified: { type: Boolean, default: false },
     verificationToken: { type: String, default: "" },
     isActive: { type: Boolean, default: true },
-    credits: { type: Number, default: 50, min: 0 },
+    credits: { type: Number, default: 60, min: 0 },
     projectSlots: { type: Number, default: 0, min: 0 },
+    loginCount: { type: Number, default: 0 },
     activePlanName: { type: String, default: "" },
     purchasedPlans: [
       {

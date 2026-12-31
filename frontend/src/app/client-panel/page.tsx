@@ -11,6 +11,7 @@ import { formatDateIN, formatINR } from "@/lib/format";
 import { MeetingJoinControl } from "@/components/MeetingJoinControl";
 import { UpcomingMeetingPopup } from "@/components/UpcomingMeetingPopup";
 import { BookingChatModal } from "@/components/BookingChatPanel";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 
 interface ClientBooking {
   _id: string;
@@ -123,6 +124,7 @@ function Inner() {
       />
 
       <UpcomingMeetingPopup role="client" onRefresh={load} />
+      <DeleteAccountCard sourcePanel="client-panel" />
     </div>
   );
 }

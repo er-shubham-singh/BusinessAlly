@@ -5,7 +5,7 @@ const creditTransactionSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
     type: {
       type: String,
-      enum: ["purchase", "spend", "refund", "bonus", "adjustment"],
+      enum: ["purchase", "spend", "refund", "bonus", "welcome_bonus", "adjustment"],
       required: true,
     },
     amount: { type: Number, required: true }, // positive for credit, negative for spend

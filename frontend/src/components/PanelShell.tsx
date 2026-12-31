@@ -21,6 +21,7 @@ import { useTheme } from "@/lib/theme-context";
 import { useUI } from "@/lib/ui-context";
 import { getPanelPathForRole, getRoleLabel } from "@/lib/format";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ADMIN_JOBS_NAV } from "@/lib/panel-nav";
 
 export interface PanelNavLink {
   label: string;
@@ -144,22 +145,26 @@ export function PanelShell({
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
+  const isAdminPanel = pathname.startsWith("/admin");
+  const isJobsWorkspace = pathname.startsWith("/admin/jobs");
+  const effectiveLinks = isAdminPanel && isJobsWorkspace ? ADMIN_JOBS_NAV : links;
+
   const visibleLinks = useMemo(() => {
     const q = filterText.trim().toLowerCase();
-    if (!q) return links;
-    return links.filter((l) => l.label.toLowerCase().includes(q));
-  }, [links, filterText]);
+    if (!q) return effectiveLinks;
+    return effectiveLinks.filter((l) => l.label.toLowerCase().includes(q));
+  }, [effectiveLinks, filterText]);
 
   const creditsHref = user ? `${getPanelPathForRole(user.role)}/credits` : "/login";
 
   const renderSidebar = (isMobile = false) => (
-    <div className="flex h-full flex-col justify-between">
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-3">
+    <div className="flex h-full min-h-0 flex-col justify-between overflow-hidden">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-2.5 pt-3">
           <Link href="/" onClick={() => setMobileOpen(false)} className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 hover:bg-slate-100">
             <span className="truncate text-sm font-semibold tracking-tight text-slate-900">PairWork</span>
             <span className="shrink-0 rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-              {title}
+              {isAdminPanel && isJobsWorkspace ? "Jobs" : title}
             </span>
           </Link>
           {isMobile && (
@@ -169,8 +174,34 @@ export function PanelShell({
           )}
         </div>
 
+        {/* Admin | Jobs Workspace Switcher */}
+        {isAdminPanel && (
+          <div className="shrink-0 px-3 pb-2">
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+              <Link
+                href="/admin"
+                onClick={() => setMobileOpen(false)}
+                className={`flex h-7 items-center justify-center rounded-md text-[11px] font-semibold transition ${
+                  !isJobsWorkspace ? "bg-[#0a2e24] text-[#dce4c9] shadow-sm" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Admin
+              </Link>
+              <Link
+                href="/admin/jobs"
+                onClick={() => setMobileOpen(false)}
+                className={`flex h-7 items-center justify-center rounded-md text-[11px] font-semibold transition ${
+                  isJobsWorkspace ? "bg-[#0a2e24] text-[#dce4c9] shadow-sm" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Jobs
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Quick Find [F] */}
-        <div className="px-3 pb-2">
+        <div className="shrink-0 px-3 pb-2">
           <div className="ia-console-search flex h-8 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs">
             <Search size={13} className="shrink-0 text-slate-400" />
             <input
@@ -184,7 +215,7 @@ export function PanelShell({
           </div>
         </div>
 
-        <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:thin]">
           {visibleLinks.map((item) => {
             const Icon = item.icon;
             const active = activeHref ? activeHref === item.href : pathname === item.href;
@@ -216,7 +247,32 @@ export function PanelShell({
       </div>
 
       {/* Bottom Controls pinned at bottom of h-screen / h-dvh */}
-      <div className="space-y-1.5 border-t border-slate-200 p-2.5">
+      <div className="shrink-0 space-y-1.5 border-t border-slate-200 p-2.5">
+        {/* Mobile drawer hosts Messages & Credits so mobile header stays uncrowded */}
+        {isMobile && user && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <Link
+              href="/chat"
+              onClick={() => setMobileOpen(false)}
+              className="relative flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
+            >
+              <MessageCircle size={12} /> Chat
+              {unreadConsultancyMessages > 0 && (
+                <span className="rounded-full bg-[#0a2e24] px-1.5 text-[9px] font-bold text-[#dce4c9]">
+                  {unreadConsultancyMessages}
+                </span>
+              )}
+            </Link>
+            <Link
+              href="/chat?compose=mail"
+              onClick={() => setMobileOpen(false)}
+              className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-700"
+            >
+              <Mail size={12} /> Outreach
+            </Link>
+          </div>
+        )}
+
         <Link
           href={creditsHref}
           onClick={() => setMobileOpen(false)}
@@ -224,7 +280,7 @@ export function PanelShell({
         >
           <Zap size={12} />
           <span className="truncate">
-            Pricing · {user?.credits ?? 0} cr
+            Credits &amp; Plans · {user?.credits ?? 0} cr
           </span>
         </Link>
 
@@ -270,7 +326,7 @@ export function PanelShell({
         {renderSidebar(true)}
       </aside>
 
-      <aside className="hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
+      <aside className="hidden border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
         {renderSidebar(false)}
       </aside>
 
@@ -294,11 +350,11 @@ export function PanelShell({
             {user && (
               <Link
                 href={creditsHref}
-                className="inline-flex h-8 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-[#124034] hover:border-[#1d5744]"
+                className="hidden h-8 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-[#124034] hover:border-[#1d5744] sm:inline-flex"
               >
                 <Zap size={11} />
                 <span className="tabular-nums">{user.credits}</span>
-                <span className="hidden sm:inline">cr</span>
+                <span>cr</span>
               </Link>
             )}
             <Link
@@ -314,7 +370,7 @@ export function PanelShell({
                   ? `${unreadConsultancyMessages} unread session message(s)`
                   : "Messages / Chat"
               }
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24]"
+              className="relative hidden h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24] sm:flex"
             >
               <MessageCircle size={15} />
               {unreadConsultancyMessages > 0 && (
@@ -323,7 +379,7 @@ export function PanelShell({
                 </span>
               )}
             </Link>
-            <Link href="/chat?compose=mail" title="Email Outreach" className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24]">
+            <Link href="/chat?compose=mail" title="Email Outreach" className="hidden h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-[#1d5744] hover:text-[#0a2e24] sm:flex">
               <Mail size={15} />
             </Link>
             <NotificationBell />

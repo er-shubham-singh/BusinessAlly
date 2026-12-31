@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { PanelAccessGate, PanelShell } from "@/components/PanelShell";
 import { CONSULTANT_NAV } from "@/lib/panel-nav";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { CONSULTANT_EXPERTISE_FIELDS, INDUSTRIES } from "@/lib/constants";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useUI } from "@/lib/ui-context";
@@ -944,7 +945,10 @@ export default function ConsultancyPanelPage() {
   return (
     <PanelAccessGate allowedRoles={["consultant", "admin"]} panelTitle="Consultant Dashboard">
       <PanelShell title="Consultant Panel" subtitle="Profile, slots & weekly payouts" links={CONSULTANT_NAV}>
-        <Inner />
+        <div className="space-y-6">
+          <Inner />
+          <DeleteAccountCard sourcePanel="consultancy-panel" />
+        </div>
       </PanelShell>
     </PanelAccessGate>
   );

@@ -1,4 +1,10 @@
-import { CmsSectionPage } from "@/components/CmsSectionPage";
+import { JobsBoard } from "@/components/jobs/JobsBoard";
+
+export const metadata = {
+  title: "Careers & Jobs — PairWork",
+  description: "Explore current job openings and internships at PairWork and partner businesses.",
+};
+
 export default function CareersPage() {
-  return <CmsSectionPage section="career" title="Careers at PairWork" description="Join our engineering, community, and investor-relations team building India's executive startup console." />;
+  return <JobsBoard />;
 }

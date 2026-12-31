@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { PanelAccessGate, PanelShell } from "@/components/PanelShell";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { CONSULTANT_NAV } from "@/lib/panel-nav";
 import { CONSULTANT_EXPERTISE_FIELDS, INDUSTRIES } from "@/lib/constants";
 import { apiFetch, ApiError } from "@/lib/api";
@@ -407,7 +408,10 @@ export default function ConsultantProfilePage() {
   return (
     <PanelAccessGate allowedRoles={["consultant", "admin"]} panelTitle="Consultant Profile">
       <PanelShell title="Consultant Panel" subtitle="Manage profile & approval" links={CONSULTANT_NAV}>
-        <ProfileInner />
+        <div className="space-y-6">
+          <ProfileInner />
+          <DeleteAccountCard sourcePanel="consultancy-panel" />
+        </div>
       </PanelShell>
     </PanelAccessGate>
   );

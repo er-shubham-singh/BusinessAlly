@@ -22,6 +22,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { getInitials, getPanelPathForRole } from "@/lib/format";
 import { BrandLoader } from "@/components/SharedBits";
+import { useKeyboardViewport } from "@/hooks/useKeyboardViewport";
 
 interface Conversation {
   _id: string;
@@ -60,6 +61,7 @@ function ChatContent() {
   const [sending, setSending] = useState(false);
   const [unlockInfo, setUnlockInfo] = useState({ chatUnlocked: true, tierLabel: "Entry Tier", creditCost: 2 });
   const bottomRef = useRef<HTMLDivElement>(null);
+  const { keyboardOffset } = useKeyboardViewport();
 
   const loadConvs = useCallback(async () => {
     if (!user) return;
@@ -336,7 +338,11 @@ function ChatContent() {
                   </button>
                 </div>
               ) : (
-                <form onSubmit={sendMessage} className="flex items-center gap-2 border-t border-slate-200 bg-white p-3">
+                <form
+                  onSubmit={sendMessage}
+                  style={keyboardOffset > 0 ? { paddingBottom: `${keyboardOffset + 12}px` } : undefined}
+                  className="sticky bottom-0 flex items-center gap-2 border-t border-slate-200 bg-white p-3 transition-[padding] duration-150"
+                >
                   <input
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}

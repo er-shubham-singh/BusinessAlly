@@ -87,10 +87,11 @@ export async function uploadRawToCloudinary({
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const safeName = String(fileName || "document.pdf")
-    .replace(/[^a-zA-Z0-9._-]/g, "_")
-    .replace(/\.pdf$/i, "");
-  const publicId = `${safeName}_${timestamp}.pdf`;
+  const cleanOrig = String(fileName || "document.pdf").replace(/[^a-zA-Z0-9._-]/g, "_");
+  const extMatch = cleanOrig.match(/(\.[a-zA-Z0-9]+)$/);
+  const ext = extMatch ? extMatch[1].toLowerCase() : ".pdf";
+  const baseName = cleanOrig.slice(0, cleanOrig.length - (extMatch ? extMatch[1].length : 0)) || "document";
+  const publicId = `${baseName}_${timestamp}${ext}`;
   const signature = signCloudinaryParams({ folder, public_id: publicId, timestamp }, apiSecret);
 
   const form = new FormData();

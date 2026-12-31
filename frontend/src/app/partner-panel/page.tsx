@@ -6,6 +6,7 @@ import { Briefcase, Building2, Coins, Handshake, MessageSquare, Users } from "lu
 import { PanelAccessGate, PanelShell } from "@/components/PanelShell";
 import { WhatsAppIcon } from "@/components/SharedBits";
 import { PARTNER_NAV } from "@/lib/panel-nav";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 import { apiFetch } from "@/lib/api";
 import { formatCompactINR } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
@@ -175,7 +176,10 @@ export default function PartnerPanelPage() {
   return (
     <PanelAccessGate allowedRoles={["partner", "admin"]} panelTitle="Business Partner Panel">
       <PanelShell title="Partner Panel" subtitle="Idea, Capital & Collaboration" links={PARTNER_NAV}>
-        <Inner />
+        <div className="space-y-6">
+          <Inner />
+          <DeleteAccountCard sourcePanel="partner-panel" />
+        </div>
       </PanelShell>
     </PanelAccessGate>
   );

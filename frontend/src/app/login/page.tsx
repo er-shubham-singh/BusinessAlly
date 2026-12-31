@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -39,7 +39,8 @@ function LoginInner() {
   const { setSession, logout } = useAuth();
   const { toast } = useUI();
 
-  const modeParam = sp.get("mode");
+  const modeParam = sp.get("mode") || sp.get("role");
+  const emailParam = String(sp.get("email") || "").trim().toLowerCase();
   const nextPath = sp.get("next") || "";
   const initialMode: LoginMode =
     modeParam === "client"
@@ -51,10 +52,22 @@ function LoginInner() {
           : "business";
 
   const [loginMode, setLoginMode] = useState<LoginMode>(initialMode);
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(emailParam);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (emailParam && !identifier) {
+      setIdentifier(emailParam);
+    }
+  }, [emailParam, identifier]);
+
+  useEffect(() => {
+    if (modeParam === "client" || modeParam === "consultant" || modeParam === "partner" || modeParam === "business") {
+      setLoginMode(modeParam);
+    }
+  }, [modeParam]);
 
   const isConsultancyMode = loginMode === "consultant";
   const isPartnerMode = loginMode === "partner";

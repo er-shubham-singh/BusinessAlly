@@ -1,9 +1,11 @@
 import express from "express";
+import mongoose from "mongoose";
 import { User } from "../models/User.js";
 import { Business } from "../models/Business.js";
 import { Bid } from "../models/Bid.js";
 import { Investor } from "../models/Investor.js";
 import { Consultant } from "../models/Consultant.js";
+import { PartnerProfile } from "../models/PartnerProfile.js";
 import { Founder } from "../models/Founder.js";
 import { Course } from "../models/Course.js";
 import { Event } from "../models/Event.js";
@@ -17,64 +19,267 @@ import { normalizeDomain } from "../utils/validateCompanyEmail.js";
 import { sendTransactionalEmail } from "../utils/mailer.js";
 import { createNotification, notifyBusinessBiddersOnNewBid } from "../utils/notifications.js";
 import { emitToAdmins, emitToUser } from "../socket/index.js";
-import { invalidateCountsCache } from "../utils/countsCache.js";
+import { getCachedQuery, invalidateCountsCache, setCachedQuery } from "../utils/countsCache.js";
 import { computeBusinessChanges } from "../utils/businessDiff.js";
 import { attachLiveBidFallback, buildPortfolioSummary, syncBusinessBidStats } from "../utils/bidStats.js";
+import { EmailDeliveryLog } from "../models/EmailDeliveryLog.js";
+import { DeletedAccount } from "../models/DeletedAccount.js";
+import { CATEGORY_DEFS, getModelBySource } from "./emailCampaign.routes.js";
+import { performAccountDeletion } from "../utils/accountDeletion.js";
+
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const CATEGORY_LABEL_MAP = new Map(CATEGORY_DEFS.map((c) => [c.id, c.label]));
+
+function toIstDateKey(value) {
+  if (!value) return "";
+  const d = new Date(new Date(value).getTime() + IST_OFFSET_MS);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toISOString().slice(0, 10);
+}
+
+function formatDayLabel(dateKey) {
+  const [y, m, d] = String(dateKey).split("-").map(Number);
+  const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+  return dt.toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "UTC" });
+}
+
+function buildDateKeys(days) {
+  const nowIst = new Date(Date.now() + IST_OFFSET_MS);
+  const keys = [];
+  for (let i = days - 1; i >= 0; i -= 1) {
+    const dt = new Date(nowIst);
+    dt.setUTCDate(dt.getUTCDate() - i);
+    keys.push(dt.toISOString().slice(0, 10));
+  }
+  return keys;
+}
+
+async function buildUserEmailAttributionData() {
+  const allUsers = await User.find()
+    .select("-passwordHash -verificationToken")
+    .sort({ lastLoginAt: -1, createdAt: -1 })
+    .lean();
+
+  const userEmails = Array.from(
+    new Set(allUsers.map((u) => String(u.email || "").trim().toLowerCase()).filter(Boolean))
+  );
+
+  const [sentLogsForUsers, ...sourceCategorySets] = await Promise.all([
+    userEmails.length
+      ? EmailDeliveryLog.find({ status: "sent", email: { $in: userEmails } })
+          .select("email category subject sentAt updatedAt")
+          .lean()
+      : Promise.resolve([]),
+    ...CATEGORY_DEFS.map(async (cat) => {
+      if (cat.source === "user") {
+        const set = new Set();
+        for (const u of allUsers) {
+          const email = String(u.email || "").trim().toLowerCase();
+          if (!email) continue;
+          if (cat.filter?.role && u.role !== cat.filter.role) continue;
+          if (cat.filter?.isActive !== undefined && u.isActive !== cat.filter.isActive) continue;
+          set.add(email);
+        }
+        return { id: cat.id, emails: set };
+      }
+      if (!userEmails.length) return { id: cat.id, emails: new Set() };
+      const Model = getModelBySource(cat.source);
+      const emailField = cat.emailField || "email";
+      const docs = await Model.find({ ...cat.filter, [emailField]: { $in: userEmails } })
+        .select(emailField)
+        .lean()
+        .catch(() => []);
+      return {
+        id: cat.id,
+        emails: new Set(docs.map((d) => String(d[emailField] || "").trim().toLowerCase()).filter(Boolean)),
+      };
+    }),
+  ]);
+
+  const categoryEmailMap = new Map();
+  const emailToMailCategories = new Map();
+  for (const entry of sourceCategorySets) {
+    categoryEmailMap.set(entry.id, entry.emails);
+    for (const email of entry.emails) {
+      if (!emailToMailCategories.has(email)) emailToMailCategories.set(email, []);
+      emailToMailCategories.get(email).push(entry.id);
+    }
+  }
+
+  const sentByEmail = new Map();
+  for (const log of sentLogsForUsers) {
+    const email = String(log.email || "").trim().toLowerCase();
+    if (!email) continue;
+    const sentAt = log.sentAt || log.updatedAt || null;
+    if (!sentByEmail.has(email)) {
+      sentByEmail.set(email, {
+        categories: new Set(),
+        logs: [],
+        earliestSentAt: sentAt ? new Date(sentAt) : null,
+      });
+    }
+    const bucket = sentByEmail.get(email);
+    if (log.category) bucket.categories.add(log.category);
+    bucket.logs.push({ category: log.category || "custom", sentAt: sentAt ? new Date(sentAt) : null, subject: log.subject || "" });
+    if (sentAt) {
+      const dt = new Date(sentAt);
+      if (!bucket.earliestSentAt || dt < bucket.earliestSentAt) bucket.earliestSentAt = dt;
+    }
+  }
+
+  const enrichedUsers = allUsers.map((u) => {
+    const email = String(u.email || "").trim().toLowerCase();
+    const sentInfo = email ? sentByEmail.get(email) : null;
+    const sentMailCategories = sentInfo ? Array.from(sentInfo.categories) : [];
+    const earliestSentAt = sentInfo?.earliestSentAt || null;
+    return {
+      ...u,
+      company: u.companyName || "",
+      fromSentMail: Boolean(sentInfo),
+      registeredAfterEmail: Boolean(earliestSentAt && u.createdAt && new Date(u.createdAt) >= earliestSentAt),
+      sentMailCategories,
+      sentMailCategoryLabels: sentMailCategories.map((id) => CATEGORY_LABEL_MAP.get(id) || id),
+      sentMailAt: earliestSentAt,
+      sentMailSubject: sentInfo?.logs?.[0]?.subject || "",
+      sentMailLogs: sentInfo ? sentInfo.logs : [],
+      mailCategories: email ? emailToMailCategories.get(email) || [] : [],
+    };
+  });
+
+  return { enrichedUsers, categoryEmailMap };
+}
 
 const router = express.Router();
 
 router.use(requireAuth, requireAdmin);
 
-// Analytics Overview
+// Analytics Overview (rich dashboard + sector/acquisition/health payload, 60s cached)
 router.get(
   "/analytics",
   asyncHandler(async (req, res) => {
+    const force = req.query.refresh === "1";
+    const cacheKey = "admin:analytics:v2";
+    if (!force) {
+      const cached = getCachedQuery(cacheKey);
+      if (cached) return res.json(cached);
+    }
+
+    const acqKeys = buildDateKeys(14);
+    const acqStart = new Date(`${acqKeys[0]}T00:00:00+05:30`);
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
     const [
       usersCount,
       businessesCount,
+      totalBusinessesCount,
       pendingApprovals,
       investorsCount,
       activeBidsCount,
       consultantsCount,
+      partnersCount,
       coursesCount,
       eventsCount,
       blogsCount,
       payments,
       pendingPayouts,
       newInquiries,
+      recentBusinesses,
+      recentInquiries,
+      recentUsers,
+      byRole,
+      revenueByPurpose,
+      byIndustry,
+      byLifecycleStage,
+      loginAgg,
     ] = await Promise.all([
       User.countDocuments(),
       Business.countDocuments({ status: "approved" }),
+      Business.estimatedDocumentCount(),
       Business.countDocuments({ $or: [{ status: "pending" }, { hasPendingEdit: true }] }),
       Investor.countDocuments(),
       Bid.countDocuments({ status: { $nin: ["declined", "withdrawn"] } }),
       Consultant.countDocuments({ status: "active" }),
+      PartnerProfile.countDocuments({ status: "active" }),
       Course.countDocuments(),
       Event.countDocuments(),
       BlogPost.countDocuments(),
       Payment.find({ status: { $in: ["paid", "free_coupon"] } }).sort({ createdAt: -1 }).lean(),
       Payout.countDocuments({ status: { $in: ["pending", "processing"] } }),
       Inquiry.countDocuments({ status: "new" }),
+      Business.find()
+        .select("name slug industry lifecycleStage status reviewStatus hasPendingEdit changedFields city isFeatured createdAt updatedAt")
+        .sort({ updatedAt: -1, createdAt: -1 })
+        .limit(12)
+        .lean(),
+      Inquiry.find()
+        .select("name email subject type status createdAt")
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .lean(),
+      User.find({ createdAt: { $gte: acqStart } }).select("role createdAt").lean(),
+      User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]),
+      Payment.aggregate([
+        { $match: { status: "paid" } },
+        { $group: { _id: "$purpose", total: { $sum: "$amountInr" }, count: { $sum: 1 } } },
+      ]),
+      Business.aggregate([
+        { $match: { status: "approved" } },
+        { $group: { _id: { $ifNull: ["$industry", "Other"] }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: 10 },
+      ]),
+      Business.aggregate([
+        { $match: { status: "approved" } },
+        { $group: { _id: { $ifNull: ["$lifecycleStage", "Unspecified"] }, count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+      ]),
+      User.aggregate([
+        { $group: { _id: "$role", count: { $sum: 1 }, logins: { $sum: { $ifNull: ["$loginCount", 0] } } } },
+      ]),
     ]);
 
     const totalRevenueInr = payments.reduce((sum, p) => sum + (p.amountInr || 0), 0);
     const totalCommissionInr = payments.reduce((sum, p) => sum + (p.commissionInr || 0), 0);
 
-    const byRole = await User.aggregate([{ $group: { _id: "$role", count: { $sum: 1 } } }]);
-    const revenueByPurpose = await Payment.aggregate([
-      { $match: { status: "paid" } },
-      { $group: { _id: "$purpose", total: { $sum: "$amountInr" }, count: { $sum: 1 } } },
-    ]);
+    const roleMap = new Map(byRole.map((r) => [r._id, Number(r.count || 0)]));
+    const totalLogins = loginAgg.reduce((sum, r) => sum + Number(r.logins || 0), 0);
+    const newUsersLast7d = recentUsers.filter((u) => u.createdAt && new Date(u.createdAt) >= sevenDaysAgo).length;
 
-    res.json({
+    const acqMap = new Map(
+      acqKeys.map((date) => [
+        date,
+        { date, label: formatDayLabel(date), businesses: 0, consultants: 0, partners: 0, clients: 0, total: 0 },
+      ])
+    );
+    for (const u of recentUsers) {
+      const key = toIstDateKey(u.createdAt);
+      const b = acqMap.get(key);
+      if (!b) continue;
+      b.total += 1;
+      if (u.role === "business") b.businesses += 1;
+      else if (u.role === "consultant") b.consultants += 1;
+      else if (u.role === "partner") b.partners += 1;
+      else b.clients += 1;
+    }
+
+    const dbReady = mongoose.connection.readyState === 1;
+    const payload = {
       success: true,
       kpis: {
         usersCount,
         businessesCount,
+        totalBusinessesCount,
         pendingApprovals,
         investorsCount,
         activeBidsCount,
         consultantsCount,
+        partnersCount,
+        businessUsersCount: roleMap.get("business") || 0,
+        consultantUsersCount: roleMap.get("consultant") || 0,
+        partnerUsersCount: roleMap.get("partner") || 0,
+        clientUsersCount: roleMap.get("client") || 0,
+        totalLogins,
+        newUsersLast7d,
         coursesCount,
         eventsCount,
         blogsCount,
@@ -85,23 +290,416 @@ router.get(
       },
       usersByRole: byRole.map((r) => ({ role: r._id, count: r.count })),
       revenueByPurpose: revenueByPurpose.map((r) => ({ purpose: r._id, total: r.total, count: r.count })),
+      byIndustry,
+      byLifecycleStage,
+      dailyAcquisition: acqKeys.map((k) => acqMap.get(k)),
+      recentBusinesses,
+      recentInquiries,
+      recentPayments: payments.slice(0, 6).map((p) => ({
+        _id: p._id,
+        purpose: p.purpose,
+        amountInr: p.amountInr || 0,
+        status: p.status,
+        createdAt: p.createdAt,
+      })),
+      systemHealth: {
+        status: dbReady ? "healthy" : "degraded",
+        uptimeSeconds: Math.floor(process.uptime()),
+        dbStatus: dbReady ? "connected" : "disconnected",
+        memoryRssMB: +(process.memoryUsage().rss / (1024 * 1024)).toFixed(1),
+        nodeVersion: process.version,
+      },
+      readiness: {
+        zohoEmail: Boolean(process.env.ZOHO_EMAIL_API_KEY && process.env.ZOHO_EMAIL_FROM),
+        razorpay: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        cloudinary: Boolean(process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY),
+        firebase: Boolean(process.env.FIREBASE_PROJECT_ID),
+      },
+    };
+    setCachedQuery(cacheKey, payload, 60 * 1000);
+    res.json(payload);
+  })
+);
+
+// Users CRUD + Email Conversion Attribution
+router.get(
+  "/users",
+  asyncHandler(async (req, res) => {
+    const { role = "", category = "", source = "all", q = "", search = "" } = req.query;
+    const cleanCategory = String(category || "").trim();
+    const cleanSource = String(source || "all").trim();
+    const cleanSearch = String(search || q || "").trim().toLowerCase();
+
+    const [{ enrichedUsers, categoryEmailMap }, sentLogAgg] = await Promise.all([
+      buildUserEmailAttributionData(),
+      EmailDeliveryLog.aggregate([
+        { $match: { status: "sent" } },
+        { $group: { _id: "$category", count: { $sum: 1 } } },
+      ]).catch(() => []),
+    ]);
+
+    const sentCountByCat = new Map(sentLogAgg.map((r) => [r._id, Number(r.count || 0)]));
+    const totalEmailsSent = sentLogAgg.reduce((sum, r) => sum + Number(r.count || 0), 0);
+    const categoryCounts = {};
+    for (const cat of CATEGORY_DEFS) {
+      const set = categoryEmailMap.get(cat.id) || new Set();
+      categoryCounts[cat.id] = enrichedUsers.reduce(
+        (acc, u) => acc + (set.has(String(u.email || "").trim().toLowerCase()) ? 1 : 0),
+        0
+      );
+    }
+
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    let totalUsers = 0;
+    let activeUsers = 0;
+    let businessCount = 0;
+    let consultantCount = 0;
+    let partnerCount = 0;
+    let clientCount = 0;
+    let adminCount = 0;
+    let totalLogins = 0;
+    let businessLogins = 0;
+    let consultantLogins = 0;
+    let partnerLogins = 0;
+    let clientLogins = 0;
+    let newLast7Days = 0;
+    let loggedInToday = 0;
+    let registeredFromEmailCount = 0;
+    let registeredAfterEmailCount = 0;
+
+    for (const u of enrichedUsers) {
+      totalUsers += 1;
+      if (u.isActive !== false) activeUsers += 1;
+      const logins = Number(u.loginCount || 0);
+      totalLogins += logins;
+      if (u.role === "business") {
+        businessCount += 1;
+        businessLogins += logins;
+      } else if (u.role === "consultant") {
+        consultantCount += 1;
+        consultantLogins += logins;
+      } else if (u.role === "partner") {
+        partnerCount += 1;
+        partnerLogins += logins;
+      } else if (u.role === "admin") {
+        adminCount += 1;
+      } else {
+        clientCount += 1;
+        clientLogins += logins;
+      }
+      if (u.createdAt && new Date(u.createdAt) >= sevenDaysAgo) newLast7Days += 1;
+      if (u.lastLoginAt && new Date(u.lastLoginAt) >= startOfToday) loggedInToday += 1;
+      if (u.fromSentMail) registeredFromEmailCount += 1;
+      if (u.registeredAfterEmail) registeredAfterEmailCount += 1;
+    }
+
+    const scopedEmailsSent =
+      cleanCategory && cleanCategory !== "all"
+        ? sentCountByCat.get(cleanCategory) || 0
+        : totalEmailsSent;
+
+    let filtered = enrichedUsers;
+    if (cleanCategory && cleanCategory !== "all" && categoryEmailMap.has(cleanCategory)) {
+      const allowed = categoryEmailMap.get(cleanCategory);
+      filtered = filtered.filter((u) => allowed.has(String(u.email || "").trim().toLowerCase()));
+    } else if (role && role !== "all") {
+      filtered = filtered.filter((u) => u.role === role);
+    }
+    if (cleanSource === "from_email") {
+      filtered = filtered.filter((u) =>
+        u.fromSentMail &&
+        (!cleanCategory || cleanCategory === "all" || !categoryEmailMap.has(cleanCategory) || u.sentMailCategories.includes(cleanCategory))
+      );
+    } else if (cleanSource === "organic") {
+      filtered = filtered.filter((u) => !u.fromSentMail);
+    }
+    if (cleanSearch) {
+      filtered = filtered.filter((u) =>
+        [u.name, u.email, u.phone, u.whatsappNumber, u.companyName, u.role, ...(u.sentMailCategoryLabels || [])]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(cleanSearch)
+      );
+    }
+
+    res.json({
+      success: true,
+      items: filtered,
+      categoryCounts,
+      summary: {
+        totalUsers,
+        activeUsers,
+        businessCount,
+        consultantCount,
+        partnerCount,
+        clientCount,
+        adminCount,
+        totalLogins,
+        businessLogins,
+        consultantLogins,
+        partnerLogins,
+        clientLogins,
+        newLast7Days,
+        loggedInToday,
+        registeredFromEmailCount,
+        registeredAfterEmailCount,
+        organicCount: Math.max(0, totalUsers - registeredFromEmailCount),
+        totalEmailsSent,
+        scopedEmailsSent,
+        emailConversionRatePct:
+          totalEmailsSent > 0 ? Number(((registeredFromEmailCount / totalEmailsSent) * 100).toFixed(2)) : 0,
+      },
     });
   })
 );
 
-// Users CRUD
 router.get(
-  "/users",
+  "/users/analytics",
   asyncHandler(async (req, res) => {
-    const { role = "", q = "" } = req.query;
-    const filter = {};
-    if (role) filter.role = role;
-    if (q) {
-      const regex = new RegExp(String(q).trim(), "i");
-      filter.$or = [{ name: regex }, { email: regex }, { companyName: regex }];
+    const rawDays = Number(req.query.days) || 14;
+    const days = [7, 14, 30, 90].includes(rawDays) ? rawDays : 14;
+    const category = String(req.query.category || "all").trim();
+    const isSpecific = category && category !== "all" && CATEGORY_DEFS.some((c) => c.id === category);
+    const dateKeys = buildDateKeys(days);
+    const startUtc = new Date(`${dateKeys[0]}T00:00:00+05:30`);
+
+    const [{ enrichedUsers, categoryEmailMap }, deliveryAgg, dailySentAgg, catContacts] = await Promise.all([
+      buildUserEmailAttributionData(),
+      EmailDeliveryLog.aggregate([{ $group: { _id: { category: "$category", status: "$status" }, count: { $sum: 1 } } }]).catch(() => []),
+      EmailDeliveryLog.aggregate([
+        {
+          $match: {
+            status: "sent",
+            ...(isSpecific ? { category } : {}),
+            $or: [{ sentAt: { $gte: startUtc } }, { sentAt: null, updatedAt: { $gte: startUtc } }],
+          },
+        },
+        { $project: { day: { $dateToString: { format: "%Y-%m-%d", date: { $ifNull: ["$sentAt", "$updatedAt"] }, timezone: "+05:30" } } } },
+        { $group: { _id: "$day", count: { $sum: 1 } } },
+      ]).catch(() => []),
+      Promise.all(
+        CATEGORY_DEFS.map(async (cat) => [cat.id, await getModelBySource(cat.source).countDocuments(cat.filter).catch(() => 0)])
+      ),
+    ]);
+
+    const contactsMap = new Map(catContacts);
+    const sentMap = new Map();
+    const failedMap = new Map();
+    let allSentTotal = 0;
+    let allFailedTotal = 0;
+    for (const row of deliveryAgg) {
+      const id = row._id?.category || "custom";
+      const c = Number(row.count || 0);
+      if (row._id?.status === "sent") {
+        sentMap.set(id, (sentMap.get(id) || 0) + c);
+        allSentTotal += c;
+      } else if (row._id?.status === "failed") {
+        failedMap.set(id, (failedMap.get(id) || 0) + c);
+        allFailedTotal += c;
+      }
     }
-    const users = await User.find(filter).select("-passwordHash -verificationToken").sort({ createdAt: -1 }).limit(100).lean();
-    res.json({ success: true, items: users });
+
+    const scopedUsers = isSpecific
+      ? enrichedUsers.filter((u) => categoryEmailMap.get(category)?.has(String(u.email || "").trim().toLowerCase()))
+      : enrichedUsers;
+    const isFromScope = (u) => u.fromSentMail && (!isSpecific || u.sentMailCategories.includes(category));
+    const registeredFromEmail = scopedUsers.filter(isFromScope).length;
+    const registeredAfterEmail = scopedUsers.filter((u) => isFromScope(u) && u.registeredAfterEmail).length;
+    const totalEmailsSent = isSpecific ? sentMap.get(category) || 0 : allSentTotal;
+    const totalEmailsFailed = isSpecific ? failedMap.get(category) || 0 : allFailedTotal;
+    const totalRegisteredUsers = scopedUsers.length;
+
+    const dailySentMap = new Map(dailySentAgg.map((r) => [r._id, Number(r.count || 0)]));
+    const buckets = new Map(
+      dateKeys.map((date) => [date, { date, label: formatDayLabel(date), emailsSent: dailySentMap.get(date) || 0, registeredTotal: 0, registeredFromEmail: 0 }])
+    );
+    for (const u of scopedUsers) {
+      const key = toIstDateKey(u.createdAt);
+      if (buckets.has(key)) {
+        const b = buckets.get(key);
+        b.registeredTotal += 1;
+        if (isFromScope(u)) b.registeredFromEmail += 1;
+      }
+    }
+
+    const dailySeries = dateKeys.map((date) => {
+      const b = buckets.get(date);
+      const registeredOrganic = Math.max(0, b.registeredTotal - b.registeredFromEmail);
+      return {
+        ...b,
+        registeredOrganic,
+        dailyConversionRatePct: b.emailsSent > 0 ? Number(((b.registeredFromEmail / b.emailsSent) * 100).toFixed(2)) : 0,
+        dailyEmailSharePct: b.registeredTotal > 0 ? Number(((b.registeredFromEmail / b.registeredTotal) * 100).toFixed(1)) : 0,
+      };
+    });
+
+    const categories = CATEGORY_DEFS.map((cat) => {
+      const emailSet = categoryEmailMap.get(cat.id) || new Set();
+      const catUsers = enrichedUsers.filter((u) => emailSet.has(String(u.email || "").trim().toLowerCase()));
+      const sent = sentMap.get(cat.id) || 0;
+      const failed = failedMap.get(cat.id) || 0;
+      const regFromMail = catUsers.filter((u) => u.fromSentMail && u.sentMailCategories.includes(cat.id)).length;
+      return {
+        id: cat.id,
+        label: cat.label,
+        source: cat.source,
+        defaultRole: cat.defaultRole,
+        totalContacts: contactsMap.get(cat.id) || 0,
+        emailsSent: sent,
+        emailsFailed: failed,
+        registeredUsersCount: catUsers.length,
+        registeredFromEmail: regFromMail,
+        conversionRatePct: sent > 0 ? Number(((regFromMail / sent) * 100).toFixed(2)) : 0,
+      };
+    });
+
+    const recentConverted = scopedUsers
+      .filter(isFromScope)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .slice(0, 12)
+      .map((u) => ({
+        _id: u._id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        company: u.companyName || "",
+        createdAt: u.createdAt,
+        sentMailAt: u.sentMailAt,
+        sentMailCategories: u.sentMailCategories,
+        sentMailCategoryLabels: u.sentMailCategoryLabels,
+        registeredAfterEmail: u.registeredAfterEmail,
+        loginCount: u.loginCount || 0,
+      }));
+
+    res.json({
+      success: true,
+      data: {
+        days,
+        category: isSpecific ? category : "all",
+        overview: {
+          totalContacts: isSpecific ? contactsMap.get(category) || 0 : totalRegisteredUsers,
+          totalEmailsSent,
+          totalEmailsFailed,
+          totalRegisteredUsers,
+          registeredFromEmail,
+          registeredAfterEmail,
+          organicUsers: Math.max(0, totalRegisteredUsers - registeredFromEmail),
+          conversionRatePct: totalEmailsSent > 0 ? Number(((registeredFromEmail / totalEmailsSent) * 100).toFixed(2)) : 0,
+          signupShareFromEmailPct: totalRegisteredUsers > 0 ? Number(((registeredFromEmail / totalRegisteredUsers) * 100).toFixed(1)) : 0,
+        },
+        dailySeries,
+        categories,
+        recentConverted,
+      },
+    });
+  })
+);
+
+router.get(
+  "/users/deleted",
+  asyncHandler(async (req, res) => {
+    const cleanCategory = String(req.query.category || "all").trim();
+    const cleanDeletedBy = String(req.query.deletedBy || "all").trim();
+    const cleanSearch = String(req.query.search || "").trim().toLowerCase();
+
+    const allDeleted = await DeletedAccount.find().sort({ deletedAt: -1, createdAt: -1 }).limit(1000).lean();
+    let selfDeleted = 0;
+    let adminDeleted = 0;
+    let fromSentMailCount = 0;
+    const byRole = {};
+    const byMailCategory = {};
+    for (const d of allDeleted) {
+      if (d.deletedByType === "self") selfDeleted += 1;
+      else adminDeleted += 1;
+      if (d.fromSentMail) fromSentMailCount += 1;
+      byRole[d.role || "client"] = (byRole[d.role || "client"] || 0) + 1;
+      for (const c of d.mailCategories || []) byMailCategory[c] = (byMailCategory[c] || 0) + 1;
+    }
+
+    let filtered = allDeleted;
+    if (cleanDeletedBy === "self" || cleanDeletedBy === "admin") {
+      filtered = filtered.filter((d) => d.deletedByType === cleanDeletedBy);
+    }
+    if (cleanCategory && cleanCategory !== "all") {
+      filtered = filtered.filter(
+        (d) =>
+          d.role === cleanCategory ||
+          d.mailCategories?.includes(cleanCategory) ||
+          d.sentMailCategories?.includes(cleanCategory)
+      );
+    }
+    if (cleanSearch) {
+      filtered = filtered.filter((d) =>
+        [d.name, d.email, d.phone, d.company, d.roleLabel, d.deletedByName, d.deletedByEmail, d.sourcePanel, d.reason, ...(d.mailCategoryLabels || [])]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(cleanSearch)
+      );
+    }
+
+    res.json({
+      success: true,
+      data: {
+        deletedAccounts: filtered,
+        summary: { total: allDeleted.length, selfDeleted, adminDeleted, fromSentMailCount, byRole, byMailCategory },
+      },
+    });
+  })
+);
+
+router.delete(
+  "/users/:id",
+  asyncHandler(async (req, res) => {
+    const user = await User.findById(req.params.id).select("-passwordHash -verificationToken");
+    if (!user) throw new AppError(404, "NOT_FOUND", "User not found.");
+    if (String(user._id) === String(req.user._id)) {
+      throw new AppError(400, "CANNOT_DELETE_SELF", "You cannot delete your own admin account.");
+    }
+    if (user.role === "admin") {
+      throw new AppError(403, "ADMIN_PROTECTED", "Admin accounts cannot be deleted.");
+    }
+    const reason = String(req.body?.reason || req.query?.reason || "").trim();
+    const audit = await performAccountDeletion({
+      targetUser: user,
+      deletedBy: req.user,
+      deletedByType: "admin",
+      sourcePanel: "admin-panel",
+      reason,
+      categoryDefs: CATEGORY_DEFS,
+    });
+    res.json({
+      success: true,
+      message: `User "${user.name || user.email}" removed and logged.`,
+      data: { deletedAccount: audit },
+    });
+  })
+);
+
+router.patch(
+  "/users/:id/status",
+  asyncHandler(async (req, res) => {
+    const allowed = ["active", "suspended"];
+    const nextStatus = String(req.body?.status || "").toLowerCase();
+    if (!allowed.includes(nextStatus)) {
+      throw new AppError(400, "INVALID_STATUS", "Status must be active or suspended.");
+    }
+    const user = await User.findById(req.params.id);
+    if (!user) throw new AppError(404, "NOT_FOUND", "User not found.");
+    if (user.role === "admin") {
+      throw new AppError(403, "ADMIN_PROTECTED", "Admin accounts cannot be suspended.");
+    }
+    user.isActive = nextStatus === "active";
+    await user.save();
+    res.json({
+      success: true,
+      message: `Account ${user.isActive ? "activated" : "suspended"}.`,
+      user: { ...user.toSafeJSON(), status: user.isActive ? "active" : "suspended" },
+    });
   })
 );
 

@@ -32,7 +32,13 @@ export function TiltCard3D({
   };
 
   return (
-    <div ref={ref} onMouseMove={onMove} onMouseLeave={onLeave} style={style} className={className}>
+    <div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      style={style}
+      className={`perspective-stage w-full min-w-0 max-w-full ${className}`}
+    >
       {children}
     </div>
   );

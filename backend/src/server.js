@@ -31,6 +31,8 @@ import blogRoutes from "./routes/blog.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import uploadRoutes from "./routes/upload.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import emailCampaignRoutes from "./routes/emailCampaign.routes.js";
+import { publicJobRouter, adminJobRouter } from "./routes/job.routes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -115,6 +117,9 @@ app.use("/api/v1/events", eventRoutes);
 app.use("/api/v1/blogs", blogRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/upload", uploadRoutes);
+app.use("/api/v1/jobs", publicJobRouter);
+app.use("/api/v1/admin/email-campaigns", emailCampaignRoutes);
+app.use("/api/v1/admin/jobs", adminJobRouter);
 app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFoundHandler);

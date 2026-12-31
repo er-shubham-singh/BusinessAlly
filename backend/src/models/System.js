@@ -3,9 +3,11 @@ import mongoose from "mongoose";
 const emailPreferenceSchema = new mongoose.Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    unsubscribed: { type: Boolean, default: false, index: true },
     unsubscribedAll: { type: Boolean, default: false },
     mutedCategories: [{ type: String }],
     unsubscribedAt: { type: Date, default: null },
+    resubscribedAt: { type: Date, default: null },
     reason: { type: String, default: "" },
   },
   { timestamps: true }

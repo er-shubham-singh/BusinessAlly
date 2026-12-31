@@ -28,11 +28,15 @@ function getZohoConfig() {
   return { apiUrl, apiKey, fromEmail, fromName, configured: Boolean(apiUrl && apiKey && fromEmail) };
 }
 
+export function isZohoEmailConfigured() {
+  return getZohoConfig().configured;
+}
+
 export async function isEmailOptedOut(email, category = "all") {
   if (!email) return true;
   const pref = await EmailPreference.findOne({ email: email.toLowerCase() }).lean();
   if (!pref) return false;
-  if (pref.unsubscribedAll) return true;
+  if (pref.unsubscribed || pref.unsubscribedAll) return true;
   if (category && category !== "all" && pref.mutedCategories?.includes(category)) {
     return true;
   }

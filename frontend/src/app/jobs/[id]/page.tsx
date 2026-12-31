@@ -1,0 +1,346 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Briefcase,
+  Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  FileText,
+  GraduationCap,
+  IndianRupee,
+  Mail,
+  MapPin,
+  Sparkles,
+  Upload,
+  Users,
+} from "lucide-react";
+import {
+  StructuredCandidateFields,
+  makeBlankEducation,
+  makeBlankExperience,
+  type CertificationEntry,
+  type EducationEntry,
+  type WorkExpEntry,
+} from "@/components/jobs/StructuredCandidateFields";
+import { ButtonLoader, PageLoader } from "@/components/ui/Loader";
+import { API_BASE, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { useUI } from "@/lib/ui-context";
+import { ATTRIBUTE_CHIP_STYLES, NOTICE_PERIODS, formatShortDate } from "@/lib/jobs";
+
+interface JobDetail {
+  _id: string;
+  title: string;
+  company: string;
+  department: string;
+  jobType: string;
+  workMode: string;
+  location: string;
+  experience: string;
+  degreeRequired: string;
+  compensation: string;
+  openings?: number;
+  postedDate?: string;
+  applicationDeadline?: string;
+  jobStatus?: string;
+  isFeatured?: boolean;
+  description: string;
+  requirements: string;
+  responsibilities: string;
+  skills: string[];
+}
+
+export default function JobDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { toast } = useUI();
+
+  const [job, setJob] = useState<JobDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+
+  const [formState, setFormState] = useState<{
+    name: string;
+    email: string;
+    phone: string;
+    experienceType: "fresher" | "experienced";
+    totalExperienceYears: string;
+    totalExperienceMonths: string;
+    workExperiences: WorkExpEntry[];
+    educations: EducationEntry[];
+    certifications: CertificationEntry[];
+    location: string;
+    noticePeriod: string;
+    currentCtc: string;
+    expectedCtc: string;
+    skills: string;
+    linkedin: string;
+    resumeUrl: string;
+    resumeFileName: string;
+    coverLetter: string;
+  }>({
+    name: "",
+    email: "",
+    phone: "",
+    experienceType: "fresher",
+    totalExperienceYears: "",
+    totalExperienceMonths: "",
+    workExperiences: [makeBlankExperience()],
+    educations: [makeBlankEducation()],
+    certifications: [],
+    location: "",
+    noticePeriod: "Immediate",
+    currentCtc: "",
+    expectedCtc: "",
+    skills: "",
+    linkedin: "",
+    resumeUrl: "",
+    resumeFileName: "",
+    coverLetter: "",
+  });
+
+  useEffect(() => {
+    if (!id) return;
+    setLoading(true);
+    apiFetch<{ data: { job: JobDetail } }>(`/jobs/${id}`)
+      .then((res) => setJob(res.data?.job || null))
+      .catch(() => setJob(null))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  useEffect(() => {
+    if (user) {
+      setFormState((prev) => ({
+        ...prev,
+        name: prev.name || user.name || "",
+        phone: prev.phone || user.phone || "",
+        location: prev.location || user.city || "",
+      }));
+    }
+  }, [user]);
+
+  async function handleResumeFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast("Resume file must be 10 MB or smaller.", "error");
+      e.target.value = "";
+      return;
+    }
+    setUploadingResume(true);
+    try {
+      const fd = new FormData();
+      fd.append("resume", file);
+      const r = await fetch(`${API_BASE}/jobs/upload-resume`, { method: "POST", body: fd });
+      const p = await r.json();
+      if (!r.ok || !p?.success) throw new Error(p.message || "Unable to upload resume.");
+      setFormState((prev) => ({
+        ...prev,
+        resumeUrl: p.data?.url || "",
+        resumeFileName: p.data?.fileName || file.name,
+      }));
+      toast(`Uploaded "${p.data?.fileName || file.name}"!`, "success");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Resume upload failed.", "error");
+    } finally {
+      setUploadingResume(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleApply(e: React.FormEvent) {
+    e.preventDefault();
+    if (!job) return;
+    if (uploadingResume) {
+      toast("Please wait for your resume upload to finish.", "warning");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await apiFetch<{ message?: string }>(`/jobs/${job._id}/apply`, {
+        method: "POST",
+        body: JSON.stringify({ ...formState, jobTitle: job.title }),
+      });
+      setSubmitted(true);
+      toast(res.message || "Application submitted!", "success", { title: "Application Received" });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Application failed.", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen overflow-x-clip bg-[#faf8f4] dark:bg-[#081511]">
+      <div className="mx-auto max-w-[1440px] px-2.5 py-4 sm:px-5 sm:py-6 lg:px-6">
+        <Link href="/jobs" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:border-[#1d5744] hover:text-[#0a2e24]">
+          <ArrowLeft size={14} /> Back to All Jobs
+        </Link>
+
+        {loading ? (
+          <div className="mt-6">
+            <PageLoader title="Loading Job Details" subtitle="Fetching role requirements..." fullScreen={false} />
+          </div>
+        ) : !job ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white p-14 text-center">
+            <Briefcase size={30} className="mx-auto text-slate-300" />
+            <p className="mt-3 text-base font-bold text-slate-900">Job opening not found</p>
+            <p className="mt-1 text-xs text-slate-500">This role may have been closed or removed.</p>
+            <Link href="/jobs" className="vuronix-gradient-btn mt-5 inline-flex h-10 items-center rounded-full px-5 text-xs font-semibold text-white">
+              Browse Open Jobs
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
+            <div className="space-y-4">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  {job.isFeatured && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      <Sparkles size={10} /> Featured Role
+                    </span>
+                  )}
+                  {job.jobStatus === "paused" && (
+                    <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      Applications Paused
+                    </span>
+                  )}
+                </div>
+
+                <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{job.title}</h1>
+                <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-[#1d5744]">
+                  <Building2 size={14} /> {job.company || "PairWork"}
+                </p>
+
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {job.department && <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${ATTRIBUTE_CHIP_STYLES.role}`}>{job.department}</span>}
+                  {job.jobType && <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${ATTRIBUTE_CHIP_STYLES.jobType}`}>{job.jobType}</span>}
+                  {job.workMode && <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${ATTRIBUTE_CHIP_STYLES.workMode}`}>{job.workMode}</span>}
+                  {job.location && <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ATTRIBUTE_CHIP_STYLES.location}`}><MapPin size={11} /> {job.location}</span>}
+                  {job.degreeRequired && <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ATTRIBUTE_CHIP_STYLES.degree}`}><GraduationCap size={11} /> {job.degreeRequired}</span>}
+                  {job.experience && <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ATTRIBUTE_CHIP_STYLES.experience}`}><Clock size={11} /> {job.experience}</span>}
+                  {job.compensation && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900"><IndianRupee size={11} /> {job.compensation}</span>}
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 border-t border-slate-100 pt-4 text-xs text-slate-500">
+                  <span className="inline-flex items-center gap-1"><Users size={13} /> {job.openings || 1} Opening{(job.openings || 1) === 1 ? "" : "s"}</span>
+                  {job.postedDate && <span className="inline-flex items-center gap-1"><CalendarDays size={13} /> Posted {formatShortDate(job.postedDate)}</span>}
+                  {job.applicationDeadline && <span className="inline-flex items-center gap-1 font-semibold text-rose-700"><CalendarDays size={13} /> Apply by {formatShortDate(job.applicationDeadline)}</span>}
+                </div>
+              </section>
+
+              <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+                <div>
+                  <h2 className="text-base font-bold text-slate-950">About the Role</h2>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{job.description || "Join our growing team and help build PairWork."}</p>
+                </div>
+                {job.responsibilities && (
+                  <div className="border-t border-slate-100 pt-4">
+                    <h2 className="text-base font-bold text-slate-950">Key Responsibilities</h2>
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{job.responsibilities}</p>
+                  </div>
+                )}
+                {job.requirements && (
+                  <div className="border-t border-slate-100 pt-4">
+                    <h2 className="text-base font-bold text-slate-950">Requirements &amp; Qualifications</h2>
+                    <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">{job.requirements}</p>
+                  </div>
+                )}
+                {job.skills?.length > 0 && (
+                  <div className="border-t border-slate-100 pt-4">
+                    <h2 className="text-base font-bold text-slate-950">Skills</h2>
+                    <div className="mt-2.5 flex flex-wrap gap-1.5">
+                      {job.skills.map((s) => (
+                        <span key={s} className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${ATTRIBUTE_CHIP_STYLES.skill}`}>{s}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            <section id="apply" className="h-fit space-y-3 lg:sticky lg:top-20">
+              {submitted ? (
+                <div className="rounded-2xl border border-emerald-200 bg-white p-10 text-center">
+                  <CheckCircle2 size={38} className="mx-auto text-emerald-600" />
+                  <h2 className="mt-3 text-lg font-bold text-slate-950">Application Submitted!</h2>
+                  <p className="mt-1.5 text-xs text-slate-600">We sent a confirmation to <strong>{formState.email}</strong>. You will receive all hiring round and interview updates there.</p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2">
+                    <Link href="/jobs?tab=applied" className="vuronix-gradient-btn inline-flex h-10 items-center rounded-full px-5 text-xs font-semibold text-white">Track My Applications</Link>
+                    <Link href="/jobs" className="inline-flex h-10 items-center rounded-full border border-slate-200 px-5 text-xs font-semibold text-slate-700">Browse More Jobs</Link>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h2 className="text-lg font-bold text-slate-950">Apply for this Role</h2>
+                  <p className="mt-0.5 text-xs text-slate-500">Upload your resume and enter a valid email for instant confirmation &amp; updates.</p>
+
+                  <form onSubmit={handleApply} autoComplete="off" className="mt-4 space-y-3">
+                    <div className="rounded-xl border border-emerald-200 bg-[#f4f8f1] p-3">
+                      <label className="block text-[11px] font-bold text-[#0a2e24]">
+                        Email Address * <span className="font-normal text-[#1d5744]">(Required for updates)</span>
+                        <div className="mt-1 flex items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 focus-within:border-[#0a2e24]">
+                          <Mail size={14} className="shrink-0 text-[#1d5744]" />
+                          <input type="email" name="applicant_email" autoComplete="off" required value={formState.email} onChange={(e) => setFormState({ ...formState, email: e.target.value })} placeholder="yourname@example.com" className="h-9 min-w-0 flex-1 bg-transparent text-xs font-medium text-slate-900 outline-none" />
+                        </div>
+                      </label>
+                    </div>
+
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      <input required value={formState.name} onChange={(e) => setFormState({ ...formState, name: e.target.value })} placeholder="Full Name *" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                      <input value={formState.phone} onChange={(e) => setFormState({ ...formState, phone: e.target.value })} placeholder="Mobile Number" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                      <input value={formState.location} onChange={(e) => setFormState({ ...formState, location: e.target.value })} placeholder="City / Location" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                      <select value={formState.noticePeriod} onChange={(e) => setFormState({ ...formState, noticePeriod: e.target.value })} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]">
+                        {NOTICE_PERIODS.map((np) => <option key={np} value={np}>Notice: {np}</option>)}
+                      </select>
+                      <input value={formState.currentCtc} onChange={(e) => setFormState({ ...formState, currentCtc: e.target.value })} placeholder="Current CTC (₹)" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                      <input value={formState.expectedCtc} onChange={(e) => setFormState({ ...formState, expectedCtc: e.target.value })} placeholder="Expected CTC (₹)" className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                    </div>
+
+                    <StructuredCandidateFields formState={formState} setFormState={setFormState} />
+
+                    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                          <FileText size={13} className="text-[#1d5744]" /> Upload Resume (PDF / DOC / DOCX)
+                        </span>
+                        <span className="text-[10px] text-slate-400">Max 10 MB</span>
+                      </div>
+                      {formState.resumeFileName && formState.resumeUrl ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                          <span className="flex min-w-0 items-center gap-1.5 font-semibold"><CheckCircle2 size={14} className="shrink-0 text-emerald-600" /><span className="truncate">{formState.resumeFileName}</span></span>
+                          <button type="button" onClick={() => setFormState((prev) => ({ ...prev, resumeUrl: "", resumeFileName: "" }))} className="shrink-0 text-[11px] font-bold text-rose-600 hover:underline">Remove</button>
+                        </div>
+                      ) : (
+                        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#1d5744]/40 bg-white px-4 py-3 text-xs font-semibold text-[#0a2e24] transition hover:border-[#0a2e24] hover:bg-[#f4f8f1]">
+                          <input type="file" accept=".pdf,.doc,.docx" onChange={handleResumeFileChange} disabled={uploadingResume} className="hidden" />
+                          {uploadingResume ? <ButtonLoader label="Uploading resume..." /> : <><Upload size={14} className="text-[#1d5744]" /><span>Click to upload resume file</span></>}
+                        </label>
+                      )}
+                      <input value={formState.resumeUrl} onChange={(e) => setFormState({ ...formState, resumeUrl: e.target.value, resumeFileName: "" })} placeholder="Or paste Resume / Portfolio URL (Google Drive, GitHub, etc.)" className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                    </div>
+
+                    <input value={formState.skills} onChange={(e) => setFormState({ ...formState, skills: e.target.value })} placeholder="Key Skills (comma-separated)" className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                    <input value={formState.linkedin} onChange={(e) => setFormState({ ...formState, linkedin: e.target.value })} placeholder="LinkedIn Profile URL" className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-[#1d5744]" />
+                    <textarea rows={3} value={formState.coverLetter} onChange={(e) => setFormState({ ...formState, coverLetter: e.target.value })} placeholder="Why are you a great fit for this role?" className="w-full rounded-lg border border-slate-200 bg-white p-3 text-xs outline-none focus:border-[#1d5744]" />
+
+                    <button type="submit" disabled={submitting || uploadingResume} className="vuronix-gradient-btn h-11 w-full rounded-xl text-sm font-semibold text-white disabled:opacity-60">
+                      {submitting ? <ButtonLoader label="Submitting..." /> : "Submit Application →"}
+                    </button>
+                  </form>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

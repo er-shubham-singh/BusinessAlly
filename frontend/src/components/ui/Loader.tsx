@@ -104,9 +104,12 @@ export function OverlayLoader({
 }) {
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
-      <div className="vuronix-surface flex w-full max-w-xs flex-col items-center rounded-3xl border border-slate-200 bg-white px-7 py-7 text-center shadow-2xl dark:border-slate-700 dark:bg-[#0e1f19]">
-        <div className="relative flex h-14 w-14 items-center justify-center">
+      <div className="vuronix-surface flex w-full max-w-xs flex-col items-center rounded-2xl border border-slate-200 bg-white px-7 py-7 text-center shadow-2xl dark:border-slate-700 dark:bg-[#0e1f19]">
+        <div className="relative flex h-16 w-16 items-center justify-center">
           <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-[#dce4c9] border-t-[#0a2e24] dark:border-slate-700 dark:border-t-[#9ee0b5]" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0a2e24] text-[11px] font-extrabold tracking-tight text-[#dce4c9] dark:bg-[#1d5744]">
+            PW
+          </span>
         </div>
         <p className="mt-3 text-xs font-semibold tracking-tight text-[#0a2e24] dark:text-[#dce4c9]">
           PairWork
@@ -120,25 +123,24 @@ export function OverlayLoader({
 
 export function CardSkeletonGrid({ count = 6 }: { count?: number }) {
   return (
-    <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="mx-auto mt-6 grid w-full max-w-full gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
       {Array.from({ length: count }).map((_, idx) => (
         <div
           key={idx}
-          className="animate-pulse overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0e1f19]"
+          className="w-full min-w-0 max-w-full animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-[#0e1f19]"
         >
-          <div className="h-44 w-full bg-slate-200/80 dark:bg-slate-800/80" />
-          <div className="mt-4 space-y-2.5 px-5">
+          <div className="h-36 w-full rounded-lg bg-[#f0f3ee] dark:bg-slate-800/80" />
+          <div className="mt-4 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div className="h-5 w-2/3 rounded-lg bg-slate-200/80 dark:bg-slate-800" />
-              <div className="h-5 w-16 rounded-full bg-[#eef1e8] dark:bg-emerald-950/60" />
+              <div className="h-5 w-16 rounded-full bg-[#f0f3ee] dark:bg-emerald-950/60" />
             </div>
             <div className="h-3.5 w-1/2 rounded bg-slate-100 dark:bg-slate-800/60" />
             <div className="h-3.5 w-full rounded bg-slate-100 dark:bg-slate-800/60" />
             <div className="h-3.5 w-5/6 rounded bg-slate-100 dark:bg-slate-800/60" />
-            <div className="mt-3 h-10 w-full rounded-2xl bg-[#eef1e8]/80 dark:bg-emerald-950/40" />
-            <div className="h-12 w-full rounded-2xl bg-slate-100/90 dark:bg-slate-800/50" />
+            <div className="mt-3 h-10 w-full rounded-lg bg-[#f0f3ee]/80 dark:bg-emerald-950/40" />
           </div>
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 px-5 py-3.5 dark:border-slate-800">
+          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3.5 dark:border-slate-800">
             <div className="h-4 w-20 rounded bg-slate-100 dark:bg-slate-800/70" />
             <div className="h-8 w-24 rounded-full bg-slate-200/80 dark:bg-slate-800" />
           </div>

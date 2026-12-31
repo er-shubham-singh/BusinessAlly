@@ -10,6 +10,7 @@ import { formatCompactINR } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { BusinessListingPaymentModal } from "@/components/BusinessListingPaymentModal";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 
 interface Biz {
   _id: string;
@@ -233,7 +234,10 @@ export default function BusinessPanelPage() {
   return (
     <PanelAccessGate allowedRoles={["business", "admin"]} panelTitle="Business / Startup Panel">
       <PanelShell title="Business Panel" subtitle="Manage listings, bids & credits" links={BUSINESS_NAV}>
-        <Inner />
+        <div className="space-y-6">
+          <Inner />
+          <DeleteAccountCard sourcePanel="business-panel" />
+        </div>
       </PanelShell>
     </PanelAccessGate>
   );

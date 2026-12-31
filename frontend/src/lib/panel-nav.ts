@@ -68,7 +68,8 @@ export const CLIENT_NAV: PanelNavLink[] = [
 ];
 
 export const ADMIN_NAV: PanelNavLink[] = [
-  { label: "Overview & Analytics", href: "/admin", icon: BarChart3 },
+  { label: "Overview", href: "/admin", icon: ShieldCheck },
+  { label: "Analytics & Reports", href: "/admin/analytics", icon: BarChart3 },
   { label: "Approval Queue", href: "/admin/approvals", icon: ShieldCheck },
   { label: "Manage Users", href: "/admin/users", icon: Users },
   { label: "Businesses", href: "/admin/businesses", icon: Building2 },
@@ -80,7 +81,17 @@ export const ADMIN_NAV: PanelNavLink[] = [
   { label: "Events", href: "/admin/events", icon: Calendar },
   { label: "Scheduled Blog", href: "/admin/blogs", icon: FileText },
   { label: "Coupons", href: "/admin/coupons", icon: Tag },
+  { label: "Welcome Mail Studio", href: "/admin/welcome-mail", icon: FileText },
   { label: "Notifications Broadcast", href: "/admin/notifications", icon: Bell },
   { label: "Inquiries", href: "/admin/inquiries", icon: Inbox },
+  { label: "Jobs Workspace", href: "/admin/jobs", icon: Briefcase },
   { label: "Settings", href: "/admin/settings", icon: Settings },
+];
+
+export const ADMIN_JOBS_NAV: PanelNavLink[] = [
+  { label: "Job Dashboard", href: "/admin/jobs", icon: BarChart3 },
+  { label: "Job Listings", href: "/admin/jobs?tab=listings", icon: Briefcase },
+  { label: "Applicants", href: "/admin/jobs?tab=applicants", icon: Users },
+  { label: "Interviews", href: "/admin/jobs?tab=interviews", icon: CalendarClock },
+  { label: "Post New Job", href: "/admin/jobs?tab=new", icon: PlusCircle },
 ];

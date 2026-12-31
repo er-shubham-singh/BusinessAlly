@@ -9,6 +9,7 @@ import { INDUSTRIES } from "@/lib/constants";
 import { useAuth, type AuthUser } from "@/lib/auth-context";
 import { useUI } from "@/lib/ui-context";
 import { BrandLoader, WhatsAppIcon } from "@/components/SharedBits";
+import { DeleteAccountCard } from "@/components/DeleteAccountCard";
 
 function Inner() {
   const { refreshUser } = useAuth();
@@ -265,7 +266,10 @@ export default function PartnerProfilePage() {
   return (
     <PanelAccessGate allowedRoles={["partner", "admin"]} panelTitle="Business Partner Panel">
       <PanelShell title="Partner Panel" subtitle="My Partner Profile" links={PARTNER_NAV}>
-        <Inner />
+        <div className="space-y-6">
+          <Inner />
+          <DeleteAccountCard sourcePanel="partner-panel" />
+        </div>
       </PanelShell>
     </PanelAccessGate>
   );

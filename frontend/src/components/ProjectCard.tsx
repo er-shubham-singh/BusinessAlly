@@ -65,9 +65,9 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
 
   return (
     <TiltCard3D className="h-full">
-      <article className="card-3d-shell group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-[#1d5744] hover:shadow-xl">
+      <article className="pw-corner-wash card-3d-shell group flex h-full w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-[#1d5744] hover:shadow-xl">
         <div>
-          <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-none bg-[#eef1e8] sm:h-48">
+          <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-none bg-[#f0f3ee] sm:h-48">
             {project.coverImage ? (
               <img
                 src={project.coverImage}

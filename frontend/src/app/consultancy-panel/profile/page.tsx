@@ -233,19 +233,54 @@ function ProfileInner() {
             View Plans &amp; Credits →
           </Link>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { name: "Free Join", price: "₹0", cr: "100 Credits", note: "Included on signup" },
-            { name: "Practice Starter", price: "₹3,000", cr: "500 Credits", note: "One-time chat unlocks" },
-            { name: "Advisory Growth", price: "₹7,000", cr: "1,500 Credits", note: "Most popular · High value" },
-            { name: "Partner Studio", price: "₹10,000", cr: "3,000 Credits", note: "Max profit & reach" },
+            { name: "Free Join", price: "₹0", cr: "100 Credits", badge: "Free", note: "Included automatically on signup." },
+            { name: "Practice Starter", price: "₹3,000", cr: "500 Credits", badge: "Starter", note: "One-time chat & contact unlocks." },
+            { name: "Advisory Growth", price: "₹7,000", cr: "1,500 Credits", badge: "Popular", note: "High-value outreach credit pack.", featured: true },
+            { name: "Partner Studio", price: "₹10,000", cr: "3,000 Credits", badge: "Best Value", note: "Maximum reach & advisor profit." },
           ].map((pl) => (
-            <div key={pl.name} className="rounded-xl border border-[#c8d4b4]/70 bg-[#faf8f4] p-3 dark:border-slate-700 dark:bg-slate-900">
-              <p className="text-[11px] font-bold text-[#0a2e24] dark:text-white">{pl.name}</p>
-              <p className="mt-0.5 text-base font-extrabold text-[#1d5744] dark:text-[#9ee0b5]">{pl.price}</p>
-              <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">{pl.cr}</p>
-              <p className="text-[10px] text-slate-500">{pl.note}</p>
-            </div>
+            <Link
+              key={pl.name}
+              href="/consultancy-panel/credits"
+              className={`group relative flex h-full w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border bg-white p-4 shadow-[0_2px_10px_-4px_rgba(10,46,36,0.08)] transition duration-200 hover:-translate-y-0.5 hover:border-[#1d5744]/50 hover:shadow-[0_12px_28px_-12px_rgba(10,46,36,0.18)] dark:bg-[#0e1f19] ${
+                pl.featured ? "border-[#0a2e24]/60 ring-1 ring-[#0a2e24]/15 dark:border-emerald-500" : "border-slate-200/90 dark:border-slate-800"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-28 w-28 rounded-full bg-gradient-to-br from-[#f0f3ee] via-[#f5f7f3]/70 to-transparent dark:from-emerald-900/20 dark:via-transparent"
+              />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold tracking-tight text-[#0a2e24] dark:text-[#dce4c9]">PairWork</span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      pl.featured
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : pl.badge === "Best Value"
+                          ? "border-[#cdebe5] bg-[#eaf8f5] text-[#0e6b5e]"
+                          : "border-[#d6e8d2] bg-[#edf6ea] text-[#155a36]"
+                    }`}
+                  >
+                    {pl.badge}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-sm font-bold text-slate-950 dark:text-white">{pl.name}</p>
+                <p className="mt-0.5 text-xl font-extrabold text-[#0a2e24] tabular-nums dark:text-emerald-300">{pl.price}</p>
+                <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{pl.note}</p>
+                <div className="mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                  <span className="shrink-0 rounded-full border border-[#cdebe5] bg-[#eaf8f5] px-2 py-0.5 text-[10px] font-semibold text-[#0e6b5e]">
+                    {pl.cr}
+                  </span>
+                </div>
+              </div>
+              <div className="relative mt-3.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                <span className="inline-flex h-8 w-full items-center justify-center rounded-xl bg-[#0a2e24] text-[11px] font-semibold text-white transition group-hover:bg-[#124536]">
+                  View Plan →
+                </span>
+              </div>
+            </Link>
           ))}
         </div>
       </div>

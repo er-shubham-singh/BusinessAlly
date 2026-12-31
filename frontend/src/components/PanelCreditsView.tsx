@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AlertTriangle, Check, Coins, ShieldCheck, Tag } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Check, Coins, Layers, ShieldCheck, Sparkles, Tag, Zap } from "lucide-react";
 import { apiFetch, ApiError } from "@/lib/api";
 import { formatINR, formatDateIN } from "@/lib/format";
 import { useAuth } from "@/lib/auth-context";
@@ -410,58 +410,111 @@ export function PanelCreditsView() {
         )}
       </div>
 
-      {/* Packs */}
-      <div className="grid gap-5 md:grid-cols-3">
+      {/* Packs — Job Card Compact Design */}
+      <div className="grid gap-4 md:grid-cols-3">
         {packs.map((pack) => {
           const finalPrice = calcPackFinal(pack.amountInr);
+          const isPopular = pack.badge === "Most Popular";
+          const isBestValue = pack.badge === "Best Value";
           return (
-            <div
+            <article
               key={pack.id}
-              className={`ba-card flex flex-col p-5 ${pack.badge === "Most Popular" ? "border-2 border-[#0a2e24] dark:border-emerald-500" : ""}`}
+              className={`group relative flex h-full w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-2xl border bg-white p-4 shadow-[0_2px_10px_-4px_rgba(10,46,36,0.08)] transition duration-200 hover:-translate-y-0.5 hover:border-[#1d5744]/50 hover:shadow-[0_12px_28px_-12px_rgba(10,46,36,0.18)] sm:p-5 dark:bg-[#0e1f19] ${
+                isPopular
+                  ? "border-[#0a2e24]/60 ring-1 ring-[#0a2e24]/15 dark:border-emerald-500"
+                  : "border-slate-200/90 dark:border-slate-800"
+              }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-[#0a2e24] dark:text-slate-50">{pack.name}</h2>
-                {pack.badge && (
-                  <span className="rounded-full bg-[#0a2e24] px-2.5 py-0.5 text-[10px] font-bold text-[#dce4c9] dark:bg-emerald-600 dark:text-white">
-                    {pack.badge}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-gradient-to-br from-[#f0f3ee] via-[#f5f7f3]/70 to-transparent dark:from-emerald-900/20 dark:via-transparent"
+              />
+
+              <div className="relative flex flex-1 flex-col">
+                {/* Top Row: Wordmark + Badge Pill */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="shrink-0 text-[13px] font-bold tracking-tight text-[#0a2e24] dark:text-[#dce4c9]">
+                    PairWork
                   </span>
-                )}
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                      isPopular
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : isBestValue
+                          ? "border-[#cdebe5] bg-[#eaf8f5] text-[#0e6b5e]"
+                          : "border-[#d6e8d2] bg-[#edf6ea] text-[#155a36]"
+                    }`}
+                  >
+                    {isPopular && <Sparkles size={10} className="shrink-0" />}
+                    {pack.badge || "Starter"}
+                  </span>
+                </div>
+
+                {/* Plan Title */}
+                <h2 className="mt-3.5 text-[1.15rem] font-bold leading-snug tracking-tight text-slate-950 dark:text-white">
+                  {pack.name}
+                </h2>
+
+                {/* Price */}
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <p className="text-3xl font-extrabold tracking-tight text-[#0a2e24] tabular-nums dark:text-emerald-300">
+                    {finalPrice === 0 ? "FREE" : formatINR(finalPrice)}
+                  </p>
+                  {appliedCoupon && finalPrice < pack.amountInr && (
+                    <span className="text-xs text-slate-400 line-through">{formatINR(pack.amountInr)}</span>
+                  )}
+                </div>
+
+                {/* Single-row Attribute Chips (matching JobCardCompact) */}
+                <div className="mt-3.5 flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                  {pack.projectSlots > 0 && (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#d9ebd4] bg-[#eef6ea] px-2.5 py-1 text-[11px] font-semibold text-[#155a36]">
+                      <Layers size={11} className="shrink-0" />
+                      {pack.projectSlots} Slot{pack.projectSlots > 1 ? "s" : ""}
+                    </span>
+                  )}
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#cdebe5] bg-[#eaf8f5] px-2.5 py-1 text-[11px] font-semibold text-[#0e6b5e]">
+                    <Zap size={11} className="shrink-0" />
+                    {pack.credits.toLocaleString("en-IN")} Credits
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#f5e3be] bg-[#fdf4df] px-2.5 py-1 text-[11px] font-semibold text-[#9a630d]">
+                    Stacks
+                  </span>
+                </div>
+
+                {/* Feature List */}
+                <ul className="mt-4 flex-1 space-y-2 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
+                  {pack.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1d7a47] dark:text-emerald-400" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <p className="text-3xl font-extrabold text-[#0a2e24] dark:text-slate-50">
-                  {finalPrice === 0 ? "FREE" : formatINR(finalPrice)}
+
+              {/* Footer Action */}
+              <div className="relative mt-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <button
+                  type="button"
+                  disabled={busyId === pack.id}
+                  onClick={() => buyPack(pack)}
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#0a2e24] px-4 text-[13px] font-semibold text-white transition hover:bg-[#124536] disabled:opacity-60"
+                >
+                  <span>
+                    {busyId === pack.id
+                      ? "Opening Razorpay..."
+                      : finalPrice === 0
+                        ? `Activate Free (${appliedCoupon?.code})`
+                        : `Pay ${formatINR(finalPrice)}`}
+                  </span>
+                  <ArrowUpRight size={15} className="shrink-0" />
+                </button>
+                <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-slate-400">
+                  <ShieldCheck className="h-3 w-3 text-[#1d5744]" /> Secured by Razorpay Checkout
                 </p>
-                {appliedCoupon && finalPrice < pack.amountInr && (
-                  <span className="text-xs text-slate-400 line-through">{formatINR(pack.amountInr)}</span>
-                )}
               </div>
-              <p className="mt-1 text-xs font-semibold text-[#1d5744] dark:text-emerald-400">
-                {pack.projectSlots > 0 ? `${pack.projectSlots} Listing Slot${pack.projectSlots > 1 ? "s" : ""} + ` : ""}
-                {pack.credits.toLocaleString("en-IN")} Credits
-              </p>
-              <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                {pack.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1d5744] dark:text-emerald-400" /> {f}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                disabled={busyId === pack.id}
-                onClick={() => buyPack(pack)}
-                className="ba-btn-primary mt-6 w-full rounded-lg py-2.5 text-xs font-semibold disabled:opacity-60"
-              >
-                {busyId === pack.id
-                  ? "Opening Razorpay..."
-                  : finalPrice === 0
-                    ? `Activate Free (${appliedCoupon?.code})`
-                    : `Pay ${formatINR(finalPrice)} via Razorpay`}
-              </button>
-              <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-slate-400">
-                <ShieldCheck className="h-3 w-3 text-[#1d5744]" /> Secured by Razorpay Checkout
-              </p>
-            </div>
+            </article>
           );
         })}
       </div>

@@ -113,23 +113,55 @@ function Inner() {
             Upgrade Package →
           </Link>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3 text-xs">
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {[
-            { name: "Basic Plan", price: "₹3,000", slots: "1 Listing Slot", cr: "500 Credits", note: "Catalog + Verified badge" },
-            { name: "Growth Plan", price: "₹7,000", slots: "3 Listing Slots", cr: "1,500 Credits", note: "Most Popular · Priority reach", featured: true },
-            { name: "Enterprise Plan", price: "₹10,000", slots: "10 Listing Slots", cr: "3,000 Credits", note: "Best Value · Homepage featured" },
+            { name: "Basic Plan", price: "₹3,000", slots: "1 Slot", cr: "500 Credits", badge: "Starter", note: "Catalog listing + Verified business badge included." },
+            { name: "Growth Plan", price: "₹7,000", slots: "3 Slots", cr: "1,500 Credits", badge: "Most Popular", note: "Priority directory reach & higher partner visibility.", featured: true },
+            { name: "Enterprise Plan", price: "₹10,000", slots: "10 Slots", cr: "3,000 Credits", badge: "Best Value", note: "Homepage featured placement & maximum outreach credits." },
           ].map((pkg) => (
             <Link
               key={pkg.name}
               href="/business-panel/credits"
-              className={`rounded-xl border p-3.5 transition hover:border-[#1d5744] ${
-                pkg.featured ? "border-2 border-[#0a2e24] bg-[#eef3e8]/60 dark:border-emerald-500 dark:bg-emerald-950/30" : "border-slate-200 bg-[#faf8f4] dark:border-slate-700 dark:bg-slate-900"
+              className={`group relative flex h-full w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border bg-white p-4 shadow-[0_2px_10px_-4px_rgba(10,46,36,0.08)] transition duration-200 hover:-translate-y-0.5 hover:border-[#1d5744]/50 hover:shadow-[0_12px_28px_-12px_rgba(10,46,36,0.18)] sm:p-5 dark:bg-[#0e1f19] ${
+                pkg.featured ? "border-[#0a2e24]/60 ring-1 ring-[#0a2e24]/15 dark:border-emerald-500" : "border-slate-200/90 dark:border-slate-800"
               }`}
             >
-              <p className="font-bold text-[#0a2e24] dark:text-white">{pkg.name}</p>
-              <p className="mt-1 text-xl font-extrabold text-[#1d5744] dark:text-[#9ee0b5]">{pkg.price}</p>
-              <p className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200">{pkg.slots} · {pkg.cr}</p>
-              <p className="mt-0.5 text-[10px] text-slate-500">{pkg.note}</p>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-gradient-to-br from-[#f0f3ee] via-[#f5f7f3]/70 to-transparent dark:from-emerald-900/20 dark:via-transparent"
+              />
+              <div className="relative">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[12px] font-bold tracking-tight text-[#0a2e24] dark:text-[#dce4c9]">PairWork</span>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                      pkg.featured
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : pkg.badge === "Best Value"
+                          ? "border-[#cdebe5] bg-[#eaf8f5] text-[#0e6b5e]"
+                          : "border-[#d6e8d2] bg-[#edf6ea] text-[#155a36]"
+                    }`}
+                  >
+                    {pkg.badge}
+                  </span>
+                </div>
+                <p className="mt-3 text-[1.05rem] font-bold text-slate-950 dark:text-white">{pkg.name}</p>
+                <p className="mt-1 text-2xl font-extrabold text-[#0a2e24] tabular-nums dark:text-emerald-300">{pkg.price}</p>
+                <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">{pkg.note}</p>
+                <div className="mt-3 flex flex-nowrap items-center gap-1.5 overflow-hidden">
+                  <span className="shrink-0 rounded-full border border-[#d9ebd4] bg-[#eef6ea] px-2.5 py-0.5 text-[10px] font-semibold text-[#155a36]">
+                    {pkg.slots}
+                  </span>
+                  <span className="shrink-0 rounded-full border border-[#cdebe5] bg-[#eaf8f5] px-2.5 py-0.5 text-[10px] font-semibold text-[#0e6b5e]">
+                    {pkg.cr}
+                  </span>
+                </div>
+              </div>
+              <div className="relative mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <span className="inline-flex h-9 w-full items-center justify-center rounded-xl bg-[#0a2e24] text-xs font-semibold text-white transition group-hover:bg-[#124536]">
+                  Choose Plan →
+                </span>
+              </div>
             </Link>
           ))}
         </div>

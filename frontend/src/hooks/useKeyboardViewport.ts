@@ -3,33 +3,77 @@
 import { useEffect, useState } from "react";
 
 /**
- * Tracks mobile virtual keyboard height using window.visualViewport so bottom
- * chat input bars stay pinned cleanly above the keyboard on iOS & Android.
+ * Tracks the real visible viewport height/offset on mobile browsers
+ * (iOS Safari + Android Chrome) so chat composers ride cleanly right
+ * above the software keyboard and snap back to the bottom when dismissed.
  */
 export function useKeyboardViewport() {
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
+  const [state, setState] = useState<{
+    height: number | null;
+    offsetTop: number;
+    keyboardOpen: boolean;
+    isMobile: boolean;
+    keyboardOffset: number;
+    viewportHeight: number | null;
+  }>({
+    height: null,
+    offsetTop: 0,
+    keyboardOpen: false,
+    isMobile: false,
+    keyboardOffset: 0,
+    viewportHeight: null,
+  });
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined") return undefined;
+
     const vv = window.visualViewport;
-    if (!vv) return;
+    let baselineHeight = window.innerHeight;
+    let lastWidth = window.innerWidth;
 
     const update = () => {
-      const nextHeight = Math.round(vv.height);
-      const offset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-      setViewportHeight(nextHeight);
-      setKeyboardOffset(offset > 80 ? offset : 0);
+      const width = window.innerWidth;
+      const isMobile = width < 768;
+      const curHeight = vv ? vv.height : window.innerHeight;
+      const offsetTop = vv ? vv.offsetTop : 0;
+
+      if (!isMobile || Math.abs(curHeight - baselineHeight) < 80) {
+        baselineHeight = Math.max(baselineHeight, window.innerHeight, curHeight);
+      }
+      if (width !== lastWidth) {
+        lastWidth = width;
+        baselineHeight = Math.max(window.innerHeight, curHeight);
+      }
+
+      const keyboardOpen = isMobile && baselineHeight - curHeight > 120;
+      const rawOffset = Math.max(0, Math.round(window.innerHeight - curHeight - offsetTop));
+
+      setState({
+        height: curHeight,
+        offsetTop,
+        keyboardOpen,
+        isMobile,
+        keyboardOffset: rawOffset > 80 ? rawOffset : 0,
+        viewportHeight: Math.round(curHeight),
+      });
     };
 
     update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
+
+    window.addEventListener("resize", update);
+    if (vv) {
+      vv.addEventListener("resize", update);
+      vv.addEventListener("scroll", update);
+    }
+
     return () => {
-      vv.removeEventListener("resize", update);
-      vv.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      if (vv) {
+        vv.removeEventListener("resize", update);
+        vv.removeEventListener("scroll", update);
+      }
     };
   }, []);
 
-  return { keyboardOffset, viewportHeight };
+  return state;
 }

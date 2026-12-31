@@ -115,12 +115,14 @@ export function PanelShell({
   subtitle,
   links,
   activeHref,
+  contentClassName,
   children,
 }: {
   title: string;
   subtitle: string;
   links: PanelNavLink[];
   activeHref?: string;
+  contentClassName?: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -386,7 +388,7 @@ export function PanelShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 md:px-6">{children}</main>
+        <main className={contentClassName || "mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 md:px-6"}>{children}</main>
       </div>
     </div>
   );
